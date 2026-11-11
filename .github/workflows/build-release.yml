@@ -134,8 +134,12 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml || echo "VERIFY FAILED: some icon files missing"
+          echo "=== VERIFY ICONS (fail loudly) ==="
+          if [ ! -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.$EXT" ]; then echo "ERROR: mipmap-xxxhdpi ic_launcher NOT created - icon copy failed"; exit 1; fi
+          FG_FILE=$(ls android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* 2>/dev/null | head -n 1)
+          if [ -z "$FG_FILE" ]; then echo "ERROR: ic_launcher_foreground NOT created - foreground step failed"; exit 1; fi
+          echo "Icon files verified: mipmap + foreground present"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           echo "Adaptive + notification icons installed"
       - name: Decode Keystore
         env:
@@ -176,27 +180,30 @@ jobs:
       - name: Verify custom icon INSIDE the APK (fail loudly if robot)
         run: |
           APK=android/app/build/outputs/apk/release/app-release.apk
+          ls -lh "$APK" || { echo "ERROR: APK not found at $APK"; exit 1; }
+          command -v unzip || { echo "ERROR: unzip not available on runner"; exit 1; }
+          echo "=== APK contents: icon-related entries (unzip -l) ==="
+          unzip -l "$APK" | grep -i "ic_launcher\|mipmap\|foreground" || echo "(no icon entries in unzip -l)"
+          echo "=== APK res/ entries (first 60) ==="
+          unzip -l "$APK" | grep "res/" | head -n 60
           rm -rf /tmp/apkcheck && mkdir -p /tmp/apkcheck
-          unzip -o -q "$APK" -d /tmp/apkcheck
-          echo "=== mipmap ic_launcher files inside APK ==="
-          find /tmp/apkcheck -path "*mipmap*" -name "ic_launcher*" | sort
-          echo "=== foreground drawables inside APK ==="
-          find /tmp/apkcheck -path "*drawable*" -name "ic_launcher_foreground*" | sort
-          echo "=== compare APK mipmap icon with repo source ==="
+          unzip -o -q "$APK" -d /tmp/apkcheck || { echo "ERROR: unzip extraction failed"; exit 1; }
+          echo "=== find ic_launcher anywhere in extracted APK ==="
+          find /tmp/apkcheck -name "*ic_launcher*" | sort
           SRC=""
           for CAND in ic_launcher.webp ic_launcher.png; do if [ -f "$CAND" ]; then SRC="$CAND"; break; fi; done
-          APK_ICON=$(find /tmp/apkcheck -path "*mipmap-xxxhdpi*" -name "ic_launcher.*" | head -n 1)
-          if [ -z "$APK_ICON" ]; then echo "ERROR: no ic_launcher in APK mipmap-xxxhdpi"; exit 1; fi
+          APK_ICON=$(find /tmp/apkcheck -name "ic_launcher.*" | grep -i "mipmap" | head -n 1)
+          if [ -z "$APK_ICON" ]; then echo "ERROR: no ic_launcher in any APK mipmap folder"; exit 1; fi
           echo "APK icon: $APK_ICON"
           if cmp -s "$SRC" "$APK_ICON"; then
             echo "SUCCESS: APK contains YOUR custom icon (byte-identical to $SRC)"
           else
-            echo "ERROR: APK mipmap icon does NOT match $SRC - the custom icon did not make it into the APK"
+            echo "ERROR: APK mipmap icon does NOT match $SRC"
             ls -lh "$SRC" "$APK_ICON"
             exit 1
           fi
-          FG=$(find /tmp/apkcheck -path "*drawable*" -name "ic_launcher_foreground*" | head -n 1)
-          if [ -z "$FG" ]; then echo "ERROR: no ic_launcher_foreground in APK - adaptive icon will fail"; exit 1; fi
+          FG=$(find /tmp/apkcheck -name "ic_launcher_foreground*" | head -n 1)
+          if [ -z "$FG" ]; then echo "ERROR: no ic_launcher_foreground in APK"; exit 1; fi
           echo "SUCCESS: foreground present: $FG"
           ls -lh "$FG"
       - name: List build outputs
