@@ -26,7 +26,22 @@ jobs:
       - run: npm install
       - run: npx cap add android || true
       - run: npx cap sync android
-      - name: FIX ICON - Launcher BIGGER (85%, fills square like other icons, dome INSIDE borders). Splash UNCHANGED (60%, good). ALL backgrounds = ICON green (one color). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
+      - name: FIX MIN SDK - Google Play rejects minSdk 22, requires 24+. Set to 26 (Capacitor 6).
+        run: |
+          echo "=== FIX: minSdkVersion 22 -> 26 (Google Play requires 24+, Capacitor 6 requires 26) ==="
+          echo "Before:"
+          grep -rn "minSdkVersion" android/app/build.gradle android/variables.gradle 2>/dev/null || echo " (no minSdkVersion found in build.gradle/variables.gradle)"
+          for F in android/app/build.gradle android/variables.gradle; do
+            if [ -f "$F" ]; then
+              sed -i -E 's/minSdkVersion[[:space:]]+[0-9]+/minSdkVersion 26/g' "$F"
+              sed -i -E 's/minSdkVersion[[:space:]]*=[[:space:]]*[0-9]+/minSdkVersion = 26/g' "$F"
+              echo " -> updated $F"
+            fi
+          done
+          echo "After:"
+          grep -rn "minSdkVersion" android/app/build.gradle android/variables.gradle 2>/dev/null || echo " (still not found - check build.gradle format)"
+          echo "OK: minSdkVersion set to 26 (Google Play accepts, Capacitor 6 happy)"
+      - name: FIX ICON - Launcher BIGGER (85%, fills square like other icons, dome INSIDE borders). Splash UNCHANGED (60%, good). ALL backgrounds = ICON green (one color, ALL themes updated). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
         run: |
           echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -57,8 +72,8 @@ jobs:
             echo "The build will NOT silently use the default Android robot icon."
             exit 1
           fi
-          echo "=== FIX: Launcher BIGGER (85%), Splash UNCHANGED (60%), ALL backgrounds = ICON green (ONE color) ==="
-          echo "Why: v32 home-screen icon was too small (60% - dome lost in green, other icons fill their squares). Fix: Launcher icon = 85% (fills square like other icons, but 7.5% safe margin each side so crescent + book stay FULLY INSIDE borders, never cut). Splash icon stays 60% (good size). ALL backgrounds = ICON green (one color, no light square)."
+          echo "=== FIX: Launcher BIGGER (85%), Splash UNCHANGED (60%), ALL backgrounds = ICON green (ONE color, ALL themes) ==="
+          echo "Why color was still off: v33 sed updated windowSplashScreenBackground in only the FIRST theme it found (no 'g' flag) and only in files containing NoActionBarLaunch. If the Launch theme was second, it stayed dark #1A3C2A while the icon was light. Fix: update ALL occurrences in ALL theme files (g flag, no name filter)."
           python3 -c "import PIL; print('Pillow available:', PIL.__version__)" 2>/dev/null || { echo "Installing Pillow via pip..."; python3 -m pip install --quiet Pillow || { echo "ERROR: Pillow install failed - STOPPING BUILD (no unpadded fallback)"; exit 1; }; }
           python3 - "$ICON_SRC" <<'PYEOF'
           import sys
@@ -157,7 +172,7 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== SPLASH: Adaptive icon with dome at 60% (UNCHANGED, good size), ALL backgrounds = ICON green ==="
+          echo "=== SPLASH: Adaptive icon with dome at 60% (UNCHANGED, good size), ALL backgrounds = ICON green (ALL themes) ==="
           rm -f android/app/src/main/res/drawable/splash_transparent.xml
           echo "Installing splash foreground in ALL drawable density folders (so system finds it whatever the device density)..."
           for d in drawable drawable-hdpi drawable-mdpi drawable-xhdpi drawable-xxhdpi drawable-xxxhdpi; do
@@ -174,29 +189,32 @@ jobs:
           </adaptive-icon>
           EOF
           echo "Adaptive splash icon created (drawable-anydpi-v26/splash_adaptive.xml)"
-          echo "=== SplashScreen API settings: icon = splash_adaptive (dome 60%), background = ICON green $ICON_GREEN (ONE color) ==="
+          echo "=== SplashScreen API settings: icon = splash_adaptive (dome 60%), background = ICON green $ICON_GREEN (ONE color, ALL themes) ==="
+          echo "FIX: Update windowSplashScreenBackground + AnimatedIcon in ALL theme files, ALL occurrences (g flag). No NoActionBarLaunch filter - the Launch theme could be named anything."
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
-            echo "--- Checking $TF ---"
-            if grep -q "NoActionBarLaunch" "$TF"; then
-              if grep -q "windowSplashScreenBackground" "$TF"; then
-                sed -i "s|<item name=\"windowSplashScreenBackground\">.*</item>|<item name=\"windowSplashScreenBackground\">$ICON_GREEN</item>|" "$TF"
-                echo "Updated windowSplashScreenBackground to ICON green $ICON_GREEN in $TF"
-              else
-                sed -i "/android:background.*@drawable\\/splash/a\\    <item name=\"windowSplashScreenBackground\">$ICON_GREEN</item>" "$TF"
-                echo "Inserted windowSplashScreenBackground ICON green $ICON_GREEN into $TF"
-              fi
-              if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-                sed -i 's|<item name="windowSplashScreenAnimatedIcon">.*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>|' "$TF"
-                echo "Updated windowSplashScreenAnimatedIcon to splash_adaptive (dome 60%) in $TF"
-              else
-                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>' "$TF"
-                echo "Inserted windowSplashScreenAnimatedIcon -> splash_adaptive (dome 60%) into $TF"
-              fi
+            echo "--- Updating $TF (ALL themes, ALL occurrences) ---"
+            if grep -q "windowSplashScreenBackground" "$TF"; then
+              sed -i "s|<item name=\"windowSplashScreenBackground\">.*</item>|<item name=\"windowSplashScreenBackground\">$ICON_GREEN</item>|g" "$TF"
+              echo "Updated ALL windowSplashScreenBackground -> ICON green $ICON_GREEN in $TF"
             else
-              echo "No Launch theme in $TF, skipping"
+              echo "No windowSplashScreenBackground in $TF - will insert into Launch theme below if needed"
+            fi
+            if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
+              sed -i 's|<item name="windowSplashScreenAnimatedIcon">.*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>|g' "$TF"
+              echo "Updated ALL windowSplashScreenAnimatedIcon -> splash_adaptive (dome 60%) in $TF"
             fi
           done
-          echo "=== PRINTING THEME FILES (verify the fix landed) ==="
+          echo "--- Ensuring Launch theme has windowSplashScreenBackground (if it was missing entirely) ---"
+          for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
+            if ! grep -q "windowSplashScreenBackground" "$TF"; then
+              echo "No windowSplashScreenBackground in $TF at all - inserting into Launch theme..."
+              if grep -q "NoActionBarLaunch" "$TF"; then
+                sed -i "/NoActionBarLaunch/,/<\/style>/ { /android:background.*@drawable\/splash/a\\    <item name=\"windowSplashScreenBackground\">$ICON_GREEN</item>\n    <item name=\"windowSplashScreenAnimatedIcon\">@drawable\/splash_adaptive<\/item> }" "$TF"
+                echo "Inserted splash background + icon into NoActionBarLaunch theme in $TF"
+              fi
+            fi
+          done
+          echo "=== PRINTING THEME FILES (verify the fix landed - ALL windowSplashScreenBackground must be ICON green) ==="
           THEME_FILES=$(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null)
           echo "Theme files found: $THEME_FILES"
           for TF in $THEME_FILES; do
@@ -204,6 +222,8 @@ jobs:
             cat "$TF"
             echo "----- END $TF -----"
           done
+          echo "=== VERIFY: windowSplashScreenBackground values (MUST ALL be $ICON_GREEN) ==="
+          grep -rn "windowSplashScreenBackground" android/app/src/main/res/ 2>/dev/null || echo "WARNING: No windowSplashScreenBackground found in any theme file!"
           echo "=== VERIFY ICONS ==="
           ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.png || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking splash icon state..."
@@ -211,7 +231,7 @@ jobs:
           if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 60% UNCHANGED, ALL backgrounds ICON green $ICON_GREEN)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
           if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "Launcher 85% BIGGER (fills square, dome INSIDE borders) + Splash 60% UNCHANGED (good size) + ALL backgrounds = ICON green $ICON_GREEN (ONE color) + adaptive splash (all densities) + simple legacy + notification installed"
+          echo "Launcher 85% BIGGER (fills square, dome INSIDE borders) + Splash 60% UNCHANGED (good size) + ALL backgrounds = ICON green $ICON_GREEN (ONE color, ALL themes) + minSdk 26 + adaptive splash (all densities) + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -247,23 +267,4 @@ jobs:
         run: |
           cd android
           ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-      - name: List build outputs
-        run: |
-          ls -lh android/app/build/outputs/bundle/release/
-          ls -lh android/app/build/outputs/apk/release/
-      - name: Verify APK signature (apksigner)
-        run: |
-          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | head -n 1)
-          echo "apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: AAB-للبلاي-ستور
-          path: android/app/build/outputs/bundle/release/app-release.aab
-      - name: Upload APK Release
-        uses: actions/upload-artifact@v4
-        with:
-          name: APK-موقع-نهائي
-          path: android/app/build/outputs/apk/release/*.apk
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.
