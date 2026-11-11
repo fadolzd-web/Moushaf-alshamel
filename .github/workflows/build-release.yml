@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Simple legacy icon (the one that worked) + notification + bigger splash
+      - name: FIX ICON - Simple legacy icon + notification + bigger splash + dedicated large open icon
         run: |
           echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -46,7 +46,7 @@ jobs:
           done
           for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi; do
             if [ -d "$d" ]; then
-              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp
+              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png
             fi
           done
           IMG_CONVERT=""
@@ -138,11 +138,37 @@ jobs:
           else
             echo "No converter/icon for splash, keeping template splash"
           fi
+          echo "Creating DEDICATED LARGE open-screen icon (design at 90% - bigger when app opens)..."
+          if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
+            if $IMG_CONVERT "$ICON_SRC" -resize 90% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable/splash_icon.png; then
+              echo "Dedicated open-screen icon created (design at 90%)"
+              THEMES="android/app/src/main/res/values/themes.xml"
+              if [ -f "$THEMES" ]; then
+                if grep -q "windowSplashScreenAnimatedIcon" "$THEMES"; then
+                  sed -i 's|<item name="windowSplashScreenAnimatedIcon">[^<]*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>|' "$THEMES"
+                  echo "Launch theme now uses dedicated open-screen icon"
+                else
+                  echo "No windowSplashScreenAnimatedIcon in themes.xml, open screen will use launcher icon"
+                fi
+                if grep -q "@drawable/splash_icon" "$THEMES"; then
+                  echo "VERIFIED: themes.xml uses splash_icon"
+                else
+                  echo "WARNING: themes.xml does not reference splash_icon (open screen will use launcher icon)"
+                fi
+              else
+                echo "themes.xml not found, open screen will use launcher icon"
+              fi
+            else
+              echo "Dedicated open-screen icon creation failed, open screen will use launcher icon"
+            fi
+          else
+            echo "No converter/icon for dedicated open-screen icon, open screen will use launcher icon"
+          fi
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png || echo "VERIFY: some icon files missing (non-fatal)"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking that NO adaptive icon remains..."
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive icon still present!"; else echo "OK: no adaptive icon (simple legacy icon active)"; fi
-          echo "Simple legacy + notification + splash icons installed"
+          echo "Simple legacy + notification + splash + dedicated open-screen icons installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -198,3 +224,4 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
+          
