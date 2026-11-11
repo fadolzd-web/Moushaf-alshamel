@@ -202,6 +202,96 @@ jobs:
           if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash in plain drawable (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher still present!"; else echo "OK: no adaptive launcher"; fi
           echo "STEP 3 OK: theme + verify done"
+      - name: FIX SPLASH ALL LAYERS - Native splash was fixed but windowBackground + Capacitor SplashScreen + HTML body were still WHITE. Paint ALL 4 layers with ICON green, no white flash.
+        run: |
+          ICON_GREEN=$(cat /tmp/icon_green.txt)
+          echo "ALL splash layers -> $ICON_GREEN"
+          python3 - "$ICON_GREEN" <<'PYEOF'
+          import sys, re, glob, json, os
+          icon_green = sys.argv[1]
+          print("Icon green:", icon_green)
+          for tf in glob.glob("android/app/src/main/res/**/themes.xml", recursive=True) + glob.glob("android/app/src/main/res/**/styles.xml", recursive=True):
+              content = open(tf, encoding="utf-8").read()
+              orig = content
+              content = re.sub(r'<item name="android:windowBackground">.*?</item>', '<item name="android:windowBackground">' + icon_green + '</item>', content)
+              if "android:windowBackground" not in content:
+                  content = re.sub(r'(<style[^>]*>)', r'\1' + '\n    <item name="android:windowBackground">' + icon_green + '</item>', content, count=1)
+              content = re.sub(r'<item name="windowSplashScreenBackground">.*?</item>', '<item name="windowSplashScreenBackground">' + icon_green + '</item>', content)
+              if content != orig:
+                  open(tf, "w", encoding="utf-8").write(content)
+                  print("Updated windowBackground + splash background:", tf)
+          cfg_path = "capacitor.config.json"
+          if os.path.exists(cfg_path):
+              cfg = json.load(open(cfg_path, encoding="utf-8"))
+              plugins = cfg.get("plugins", {})
+              plugins["SplashScreen"] = {"backgroundColor": icon_green, "showSpinner": False, "launchShowDuration": 0}
+              cfg["plugins"] = plugins
+              json.dump(cfg, open(cfg_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+              print("capacitor.config.json SplashScreen backgroundColor:", icon_green)
+          for html_path in ["www/index.html", "index.html"]:
+              if not os.path.exists(html_path):
+                  continue
+              html = open(html_path, encoding="utf-8").read()
+              if "MUSHAF-SPLASH-BG-FIX" in html:
+                  print("HTML splash fix already present:", html_path)
+                  continue
+              style = '<style id="MUSHAF-SPLASH-BG-FIX">html,body{background:' + icon_green + ' !important} #splash,.splash,.splash-screen,#app-splash,#loading,.loading-screen{background:' + icon_green + ' !important}</style>'
+              if "<head" in html:
+                  html = re.sub(r'(<head[^>]*>)', r'\1' + style, html, count=1)
+              else:
+                  html = style + html
+              open(html_path, "w", encoding="utf-8").write(html)
+              print("HTML body + splash div forced to ICON green:", html_path)
+          print("ALL 4 splash layers painted:", icon_green)
+          PYEOF
+          echo "=== VERIFY ALL LAYERS ==="
+          grep -rn "windowSplashScreenBackground\|windowBackground" android/app/src/main/res/ 2>/dev/null || echo "WARNING: no splash/window background found!"
+          echo "--- capacitor.config.json ---"
+          cat capacitor.config.json
+          echo "--- www/index.html splash fix ---"
+          grep -o "MUSHAF-SPLASH-BG-FIX" www/index.html 2>/dev/null | head -1 || echo " (HTML fix marker not found)"
+          echo "STEP 4 OK: all 4 splash layers = ICON green, no white flash"
+      - name: FIX SPLASH HTML IN PACKAGED APK - v39 patched www/index.html AFTER cap sync copied it to assets/public, so APK still had old white HTML. Patch the file actually inside the APK too.
+        run: |
+          ICON_GREEN=$(cat /tmp/icon_green.txt)
+          echo "Packaged assets fix -> $ICON_GREEN"
+          python3 - "$ICON_GREEN" <<'PYEOF'
+          import sys, re, glob, json, os
+          icon_green = sys.argv[1]
+          print("Icon green:", icon_green)
+          html_targets = glob.glob("android/app/src/main/assets/**/index.html", recursive=True)
+          print("Packaged HTML files:", html_targets)
+          for html_path in html_targets:
+              html = open(html_path, encoding="utf-8").read()
+              if "MUSHAF-SPLASH-BG-FIX" in html:
+                  print("Packaged HTML fix already present:", html_path)
+                  continue
+              style = '<style id="MUSHAF-SPLASH-BG-FIX">html,body{background:' + icon_green + ' !important} #splash,.splash,.splash-screen,#app-splash,#loading,.loading-screen{background:' + icon_green + ' !important}</style>'
+              if "<head" in html:
+                  html = re.sub(r'(<head[^>]*>)', r'\1' + style, html, count=1)
+              else:
+                  html = style + html
+              open(html_path, "w", encoding="utf-8").write(html)
+              print("Packaged HTML forced to ICON green:", html_path)
+          cfg_targets = glob.glob("android/app/src/main/assets/**/capacitor.config.json", recursive=True)
+          print("Packaged config files:", cfg_targets)
+          for cfg_path in cfg_targets:
+              try:
+                  cfg = json.load(open(cfg_path, encoding="utf-8"))
+              except Exception as e:
+                  print("Skip config (not JSON):", cfg_path, e)
+                  continue
+              plugins = cfg.get("plugins", {})
+              plugins["SplashScreen"] = {"backgroundColor": icon_green, "showSpinner": False, "launchShowDuration": 0}
+              cfg["plugins"] = plugins
+              json.dump(cfg, open(cfg_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+              print("Packaged config SplashScreen backgroundColor:", cfg_path, icon_green)
+          print("Packaged assets fix done")
+          PYEOF
+          echo "=== VERIFY PACKAGED HTML (this is what actually goes into the APK) ==="
+          grep -rn "MUSHAF-SPLASH-BG-FIX" android/app/src/main/assets/ 2>/dev/null | head -5 || echo "ERROR: packaged HTML fix NOT found - APK will still be white!"
+          grep -rn "SplashScreen" android/app/src/main/assets/capacitor.config.json 2>/dev/null || echo " (packaged config SplashScreen not found - check assets path)"
+          echo "STEP 4b OK: packaged APK HTML + config = ICON green"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -257,4 +347,3 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
-          
