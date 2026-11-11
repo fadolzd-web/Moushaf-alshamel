@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Simple legacy icon + notification + bigger splash + print theme
+      - name: FIX ICON - Simple legacy icon + notification + bigger splash + transparent API icon
         run: |
           echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -148,7 +148,31 @@ jobs:
           else
             echo "No converter/icon for dedicated open-screen icon"
           fi
-          echo "=== PRINTING THEME FILES (to see what launch screen actually uses) ==="
+          echo "=== FIX: Transparent SplashScreen API icon ==="
+          echo "Why: Launch theme extends Theme.SplashScreen. The API draws the launcher icon (small) ON TOP of the splash background. Setting the API icon to transparent means only the big splash background (90%) shows."
+          cat > android/app/src/main/res/drawable/splash_transparent.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="@android:color/transparent" />
+          </shape>
+          EOF
+          echo "Transparent splash icon drawable created"
+          for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
+            echo "--- Checking $TF ---"
+            if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
+              echo "windowSplashScreenAnimatedIcon already present in $TF, skipping insert"
+            elif grep -q "NoActionBarLaunch" "$TF"; then
+              sed -i '/android:background.*@drawable\/splash/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_transparent<\/item>' "$TF"
+              if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
+                echo "Inserted windowSplashScreenAnimatedIcon -> splash_transparent into $TF"
+              else
+                echo "WARNING: insert did not take in $TF (Launch theme background line not matched)"
+              fi
+            else
+              echo "No Launch theme in $TF, skipping"
+            fi
+          done
+          echo "=== PRINTING THEME FILES (verify the fix landed) ==="
           THEME_FILES=$(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null)
           echo "Theme files found: $THEME_FILES"
           for TF in $THEME_FILES; do
@@ -157,10 +181,10 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png || echo "VERIFY: some icon files missing (non-fatal)"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png android/app/src/main/res/drawable/splash_transparent.xml || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking that NO adaptive icon remains..."
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive icon still present!"; else echo "OK: no adaptive icon (simple legacy icon active)"; fi
-          echo "Simple legacy + notification + splash + dedicated open-screen icons installed"
+          echo "Simple legacy + notification + splash + transparent API icon installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -216,3 +240,4 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
+          
