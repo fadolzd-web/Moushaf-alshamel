@@ -26,11 +26,7 @@ jobs:
       - run: npm install
       - run: npx cap add android || true
       - run: npx cap sync android
-      - name: Install ImageMagick (for icon conversion)
-        run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
-          which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Dome FITS inside the mask (78%, green margin) so it is COMPLETE, not cut. No transparent padding. Adaptive splash in v26 folder. Simple legacy. Notification.
+      - name: FIX ICON - Icon AT MASK SIZE (60%, green margin). Dome COMPLETE, not cut. Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
         run: |
           echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -44,15 +40,11 @@ jobs:
               echo " -> cleaned $d"
             fi
           done
-          for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-v26 android/app/src/main/res/drawable-anydpi-v26; do
+          for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-v26 android/app/src/main/res/drawable-anydpi-v26; do
             if [ -d "$d" ]; then
               rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml "$d"/splash_transparent.xml
             fi
           done
-          IMG_CONVERT=""
-          if command -v convert >/dev/null 2>&1; then IMG_CONVERT="convert";
-          elif command -v magick >/dev/null 2>&1; then IMG_CONVERT="magick"; fi
-          echo "Image converter: ${IMG_CONVERT:-none (using fallbacks)}"
           ICON_SRC=""
           for CAND in ic_launcher.webp ic_launcher.png icon.webp icon.png app-icon.webp app-icon.png app_icon.webp app_icon.png logo.webp logo.png assets/ic_launcher.webp assets/ic_launcher.png assets/icon.webp assets/icon.png assets/icon-only-light.webp assets/icon-only-light.png www/icon.png resources/icon.png resources/icon-only-light.png; do
             if [ -f "$CAND" ]; then ICON_SRC="$CAND"; echo "Found launcher icon source: $CAND"; break; fi
@@ -63,53 +55,41 @@ jobs:
             echo "The build will NOT silently use the default Android robot icon."
             exit 1
           fi
-          echo "=== FIX: Dome FITS inside the mask (78%) so it is COMPLETE, not cut ==="
-          echo "Why: v27 PROVED the window background is NEVER shown (just green, no dome). So the dome MUST live in the API icon, and the API icon has a FIXED mask that is smaller than the image. v26 at 88% was still cut (finial + book tabs). Fix: dome at 78% with a GREEN margin (sampled from the icon's left edge, NOT the transparent corner), so the mask clips only green, not the dome. The dome will be complete - not cut from top, bottom, or sides."
-          IDENTIFY_CMD="identify"
-          if [ "$IMG_CONVERT" = "magick" ]; then IDENTIFY_CMD="magick identify"; fi
-          PADDED_ICON="/tmp/icon_padded.png"
-          PAD_OK=false
-          if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
-            W=$($IDENTIFY_CMD -format "%w" "$ICON_SRC" 2>/dev/null || echo "512")
-            H=$($IDENTIFY_CMD -format "%h" "$ICON_SRC" 2>/dev/null || echo "512")
-            MID_Y=$((H / 2))
-            GREEN=$($IDENTIFY_CMD -format "%[pixel:p{0,${MID_Y}}]" "$ICON_SRC" 2>/dev/null || echo "#1A3C2A")
-            echo "Icon size: ${W}x${H}, green sampled from left-edge middle (0,${MID_Y}): $GREEN"
-            if $IMG_CONVERT "$ICON_SRC" -resize 78% -background "$GREEN" -gravity center -extent "${W}x${H}" "$PADDED_ICON"; then
-              echo "Padded icon created (dome at 78%, green margin, fits inside mask)"
-              PAD_OK=true
-            else
-              echo "Padding failed, using original icon"
-            fi
-          else
-            echo "No converter/icon for padding"
-          fi
-          ICON_FOR_USE="$ICON_SRC"
-          if [ "$PAD_OK" = true ]; then ICON_FOR_USE="$PADDED_ICON"; fi
-          echo "Icon to use for launcher + splash: $ICON_FOR_USE"
-          echo "Installing SIMPLE legacy icon (PNG)..."
-          ICON_PNG="/tmp/icon_legacy.png"
-          PNG_READY=false
-          if [ -n "$IMG_CONVERT" ]; then
-            if $IMG_CONVERT "$ICON_FOR_USE" "$ICON_PNG"; then
-              echo "Converted padded icon to PNG"
-              PNG_READY=true
-            else
-              echo "PNG conversion failed, using source directly"
-            fi
-          else
-            echo "No image converter, using source directly"
-          fi
+          echo "=== FIX: Icon AT MASK SIZE (60%) so dome is COMPLETE, not cut ==="
+          echo "Why 60%: v29 at 78% was STILL cut (screenshot: finial + book bottom cut). The mask on this device is SMALLER than 78%. 60% sits INSIDE the mask with a green margin, so the mask clips only green, dome COMPLETE."
+          echo "Why FAIL loudly: If padding does not happen, the build STOPS. No more silently-unpadded APK."
+          python3 -c "import PIL; print('Pillow available:', PIL.__version__)" 2>/dev/null || { echo "Installing Pillow via pip..."; python3 -m pip install --quiet Pillow || { echo "ERROR: Pillow install failed - STOPPING BUILD (no unpadded fallback)"; exit 1; }; }
+          python3 - "$ICON_SRC" <<'PYEOF'
+          import sys
+          from PIL import Image
+          icon_src = sys.argv[1]
+          img = Image.open(icon_src).convert("RGBA")
+          W, H = img.size
+          green = img.getpixel((0, H // 2))
+          print(f"Icon size: {W}x{H}, green from left-edge middle (0,{H//2}): {green}")
+          # Icon AT MASK SIZE: dome at 60% centered on GREEN margin (same green as icon)
+          nw, nh = max(1, int(W * 0.60)), max(1, int(H * 0.60))
+          small = img.resize((nw, nh), Image.LANCZOS)
+          bg = Image.new("RGBA", (W, H), green)
+          bg.paste(small, ((W - nw) // 2, (H - nh) // 2), small)
+          bg.save("/tmp/icon_padded.png", "PNG")
+          print(f"Padded icon saved: /tmp/icon_padded.png (dome at 60% = MASK SIZE, green margin)")
+          # splash.png: padded icon at 900x900 centered on 1080x1920 dark green
+          dark = (0x1A, 0x3C, 0x2A, 255)
+          canvas = Image.new("RGBA", (1080, 1920), dark)
+          s = bg.resize((900, 900), Image.LANCZOS)
+          canvas.paste(s, ((1080 - 900) // 2, (1920 - 900) // 2), s)
+          canvas.convert("RGB").save("android/app/src/main/res/drawable/splash.png", "PNG")
+          print("splash.png saved: 1080x1920, dome 900x900 on #1A3C2A")
+          PYEOF
+          if [ ! -s /tmp/icon_padded.png ]; then echo "ERROR: padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
+          if [ ! -s android/app/src/main/res/drawable/splash.png ]; then echo "ERROR: splash.png was NOT created. STOPPING BUILD."; exit 1; fi
+          echo "OK: padded icon (60% = MASK SIZE) + splash.png REALLY created (Python/Pillow)"
+          echo "Installing SIMPLE legacy icon (PNG, padded 60%)..."
           for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
             if [ -d "android/app/src/main/res/mipmap-$size" ]; then
-              if [ "$PNG_READY" = true ]; then
-                cp "$ICON_PNG" android/app/src/main/res/mipmap-$size/ic_launcher.png
-                cp "$ICON_PNG" android/app/src/main/res/mipmap-$size/ic_launcher_round.png
-              else
-                EXT="${ICON_FOR_USE##*.}"
-                cp "$ICON_FOR_USE" android/app/src/main/res/mipmap-$size/ic_launcher.$EXT
-                cp "$ICON_FOR_USE" android/app/src/main/res/mipmap-$size/ic_launcher_round.$EXT
-              fi
+              cp /tmp/icon_padded.png android/app/src/main/res/mipmap-$size/ic_launcher.png
+              cp /tmp/icon_padded.png android/app/src/main/res/mipmap-$size/ic_launcher_round.png
               echo " -> mipmap-$size done"
             fi
           done
@@ -125,18 +105,29 @@ jobs:
           elif [ -f "ic_stat_notification_source.webp" ] || [ -f "ic_stat_notification_source.png" ]; then
             SRC=""
             if [ -f "ic_stat_notification_source.webp" ]; then SRC="ic_stat_notification_source.webp"; else SRC="ic_stat_notification_source.png"; fi
-            if [ -n "$IMG_CONVERT" ]; then
-              echo "Converting notification source ($SRC) to transparent PNG..."
-              mkdir -p android/app/src/main/res/drawable-xxxhdpi
-              if $IMG_CONVERT "$SRC" -fuzz 12% -transparent "#FF00FF" android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png; then
-                rm -f android/app/src/main/res/drawable/ic_stat_notification.xml
-                NOTIF_OK=true
-                echo "Notification PNG (converted) installed"
-              else
-                echo "Notification conversion failed, using vector fallback"
-              fi
+            echo "Converting notification source ($SRC) to transparent PNG via Pillow..."
+            python3 - "$SRC" <<'PYEOF'
+          import sys
+          from PIL import Image
+          src = sys.argv[1]
+          img = Image.open(src).convert("RGBA")
+          data = img.getdata()
+          out = []
+          for r, g, b, a in data:
+              if r > 200 and g < 80 and b > 200:
+                  out.append((r, g, b, 0))
+              else:
+                  out.append((r, g, b, a))
+          img.putdata(out)
+          img.save("android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png", "PNG")
+          print("Notification PNG (converted) saved")
+          PYEOF
+            if [ -s android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png ]; then
+              rm -f android/app/src/main/res/drawable/ic_stat_notification.xml
+              NOTIF_OK=true
+              echo "Notification PNG (converted) installed"
             else
-              echo "No image converter, using vector fallback for notification"
+              echo "Notification conversion failed, using vector fallback"
             fi
           fi
           if [ "$NOTIF_OK" = false ]; then
@@ -152,20 +143,14 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== SPLASH: Adaptive icon with dome at 78% (fits inside mask, COMPLETE) ==="
-          echo "Removing transparent icon (v27 proved window background is never shown - transparent = just green, no dome)."
+          echo "=== SPLASH: Adaptive icon with dome at 60% (MASK SIZE, COMPLETE) ==="
           rm -f android/app/src/main/res/drawable/splash_transparent.xml
-          echo "Creating splash foreground (dome at 78%, green margin, fits inside mask)..."
-          mkdir -p android/app/src/main/res/drawable-xxxhdpi
-          if [ "$PNG_READY" = true ] && [ -f "$ICON_PNG" ]; then
-            cp "$ICON_PNG" android/app/src/main/res/drawable-xxxhdpi/splash_fg.png
-            echo "Splash foreground installed (splash_fg.png from padded icon)"
-          else
-            EXT="${ICON_FOR_USE##*.}"
-            cp "$ICON_FOR_USE" android/app/src/main/res/drawable-xxxhdpi/splash_fg.$EXT
-            echo "Splash foreground installed (splash_fg.$EXT from padded icon, no converter)"
-          fi
-          echo "Creating adaptive splash icon in drawable-anydpi-v26/ (v26+ folder - REQUIRED, else build fails)..."
+          echo "Installing splash foreground in ALL drawable density folders (so system finds it whatever the device density)..."
+          for d in drawable drawable-hdpi drawable-mdpi drawable-xhdpi drawable-xxhdpi drawable-xxxhdpi; do
+            mkdir -p android/app/src/main/res/$d
+            cp /tmp/icon_padded.png android/app/src/main/res/$d/splash_fg.png
+            echo " -> $d/splash_fg.png done"
+          done
           mkdir -p android/app/src/main/res/drawable-anydpi-v26
           cat > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -175,16 +160,6 @@ jobs:
           </adaptive-icon>
           EOF
           echo "Adaptive splash icon created (drawable-anydpi-v26/splash_adaptive.xml)"
-          echo "Creating FULL-SCREEN splash background (fallback, dome at 90% of screen)..."
-          if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_FOR_USE" ]; then
-            if $IMG_CONVERT "$ICON_FOR_USE" -resize 90% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
-              echo "Full-screen splash background installed (fallback)"
-            else
-              echo "Splash background creation failed, keeping template splash"
-            fi
-          else
-            echo "No converter/icon for splash background, keeping template splash"
-          fi
           echo "=== SplashScreen API settings: icon = splash_adaptive (dome, COMPLETE), background = dark green ==="
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
             echo "--- Checking $TF ---"
@@ -216,13 +191,13 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.* || echo "VERIFY: some icon files missing (non-fatal)"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.png || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking splash icon state..."
           if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present (will show just green)!"; else echo "OK: no transparent splash icon (dome WILL show)"; fi
-          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 78%, COMPLETE)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
+          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 60% = MASK SIZE, COMPLETE)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
           if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "Dome at 78% (fits inside mask, COMPLETE) + adaptive splash + simple legacy + notification installed"
+          echo "Dome at 60% (MASK SIZE, COMPLETE, via Pillow - REALLY created, build FAILS if not) + adaptive splash (all densities) + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -278,4 +253,3 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
-          
