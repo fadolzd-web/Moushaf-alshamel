@@ -30,13 +30,14 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Simple legacy icon + notification + bigger splash + transparent API icon
+      - name: FIX ICON - Simple legacy icon + notification + real SplashScreen API background and icon
         run: |
           echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           rm -f android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp
           rm -f android/app/src/main/res/drawable/ic_launcher_foreground.png android/app/src/main/res/drawable/ic_launcher_foreground.webp
           rm -f android/app/src/main/res/values/ic_launcher_background.xml
+          rm -f android/app/src/main/res/drawable/splash_transparent.xml
           echo "Cleaning old launcher icons (all formats)..."
           for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
             if [ -d "$d" ]; then
@@ -148,25 +149,22 @@ jobs:
           else
             echo "No converter/icon for dedicated open-screen icon"
           fi
-          echo "=== FIX: Transparent SplashScreen API icon ==="
-          echo "Why: Launch theme extends Theme.SplashScreen. The API draws the launcher icon (small) ON TOP of the splash background. Setting the API icon to transparent means only the big splash background (90%) shows."
-          cat > android/app/src/main/res/drawable/splash_transparent.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="@android:color/transparent" />
-          </shape>
-          EOF
-          echo "Transparent splash icon drawable created"
+          echo "=== FIX: Real SplashScreen API settings ==="
+          echo "Why: The SplashScreen API IGNORES android:background. It uses windowSplashScreenBackground (was unset -> white) and windowSplashScreenAnimatedIcon (was unset -> small launcher icon). Setting both explicitly."
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
             echo "--- Checking $TF ---"
-            if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-              echo "windowSplashScreenAnimatedIcon already present in $TF, skipping insert"
-            elif grep -q "NoActionBarLaunch" "$TF"; then
-              sed -i '/android:background.*@drawable\/splash/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_transparent<\/item>' "$TF"
-              if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-                echo "Inserted windowSplashScreenAnimatedIcon -> splash_transparent into $TF"
+            if grep -q "NoActionBarLaunch" "$TF"; then
+              if ! grep -q "windowSplashScreenBackground" "$TF"; then
+                sed -i '/android:background.*@drawable\/splash/a\    <item name="windowSplashScreenBackground">#1A3C2A<\/item>' "$TF"
+                echo "Inserted windowSplashScreenBackground #1A3C2A into $TF"
               else
-                echo "WARNING: insert did not take in $TF (Launch theme background line not matched)"
+                echo "windowSplashScreenBackground already present in $TF, skipping"
+              fi
+              if ! grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
+                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_icon<\/item>' "$TF"
+                echo "Inserted windowSplashScreenAnimatedIcon -> splash_icon into $TF"
+              else
+                echo "windowSplashScreenAnimatedIcon already present in $TF, skipping"
               fi
             else
               echo "No Launch theme in $TF, skipping"
@@ -181,10 +179,11 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png android/app/src/main/res/drawable/splash_transparent.xml || echo "VERIFY: some icon files missing (non-fatal)"
-          echo "Checking that NO adaptive icon remains..."
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png || echo "VERIFY: some icon files missing (non-fatal)"
+          echo "Checking that NO adaptive icon and NO transparent icon remain..."
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive icon still present!"; else echo "OK: no adaptive icon (simple legacy icon active)"; fi
-          echo "Simple legacy + notification + splash + transparent API icon installed"
+          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent icon still present!"; else echo "OK: no transparent icon (real splash icon active)"; fi
+          echo "Simple legacy + notification + splash + real SplashScreen API settings installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
