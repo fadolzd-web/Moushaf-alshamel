@@ -45,6 +45,8 @@ jobs:
               rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml "$d"/splash_transparent.xml
             fi
           done
+          echo "Creating ALL drawable folders we will write to (fresh Capacitor project may not have them - v30 failed here)..."
+          mkdir -p android/app/src/main/res/drawable android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-anydpi-v26
           ICON_SRC=""
           for CAND in ic_launcher.webp ic_launcher.png icon.webp icon.png app-icon.webp app-icon.png app_icon.webp app_icon.png logo.webp logo.png assets/ic_launcher.webp assets/ic_launcher.png assets/icon.webp assets/icon.png assets/icon-only-light.webp assets/icon-only-light.png www/icon.png resources/icon.png resources/icon-only-light.png; do
             if [ -f "$CAND" ]; then ICON_SRC="$CAND"; echo "Found launcher icon source: $CAND"; break; fi
@@ -93,7 +95,6 @@ jobs:
               echo " -> mipmap-$size done"
             fi
           done
-          mkdir -p android/app/src/main/res/drawable
           NOTIF_OK=false
           if [ -f "ic_stat_notification.png" ]; then
             echo "Installing notification icon PNG..."
@@ -106,19 +107,19 @@ jobs:
             SRC=""
             if [ -f "ic_stat_notification_source.webp" ]; then SRC="ic_stat_notification_source.webp"; else SRC="ic_stat_notification_source.png"; fi
             echo "Converting notification source ($SRC) to transparent PNG via Pillow..."
+            mkdir -p android/app/src/main/res/drawable-xxxhdpi
             python3 - "$SRC" <<'PYEOF'
           import sys
           from PIL import Image
           src = sys.argv[1]
           img = Image.open(src).convert("RGBA")
-          data = img.getdata()
-          out = []
-          for r, g, b, a in data:
-              if r > 200 and g < 80 and b > 200:
-                  out.append((r, g, b, 0))
-              else:
-                  out.append((r, g, b, a))
-          img.putdata(out)
+          px = img.load()
+          w, h = img.size
+          for y in range(h):
+              for x in range(w):
+                  r, g, b, a = px[x, y]
+                  if r > 200 and g < 80 and b > 200:
+                      px[x, y] = (r, g, b, 0)
           img.save("android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png", "PNG")
           print("Notification PNG (converted) saved")
           PYEOF
@@ -253,3 +254,4 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
+          
