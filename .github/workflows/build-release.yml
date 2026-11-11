@@ -26,7 +26,7 @@ jobs:
       - run: npm install
       - run: npx cap add android || true
       - run: npx cap sync android
-      - name: FIX ICON - ALL backgrounds = ICON green (one color, no light square). Dome size UNCHANGED (60% = good). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
+      - name: FIX ICON - Launcher BIGGER (85%, fills square like other icons, dome INSIDE borders). Splash UNCHANGED (60%, good). ALL backgrounds = ICON green (one color). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
         run: |
           echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -57,8 +57,8 @@ jobs:
             echo "The build will NOT silently use the default Android robot icon."
             exit 1
           fi
-          echo "=== FIX: ALL backgrounds = ICON green (ONE color). Dome size UNCHANGED (60% = good) ==="
-          echo "Why: v31 dome fits (60% = good size, keep it). BUT the padding used the icon green (lighter) while the splash background was #1A3C2A (darker) - so a light-green square showed on dark green. Fix: EVERYTHING becomes the ICON green - padding, splash.png background, AND windowSplashScreenBackground. One color, no visible square. Dome stays 60%."
+          echo "=== FIX: Launcher BIGGER (85%), Splash UNCHANGED (60%), ALL backgrounds = ICON green (ONE color) ==="
+          echo "Why: v32 home-screen icon was too small (60% - dome lost in green, other icons fill their squares). Fix: Launcher icon = 85% (fills square like other icons, but 7.5% safe margin each side so crescent + book stay FULLY INSIDE borders, never cut). Splash icon stays 60% (good size). ALL backgrounds = ICON green (one color, no light square)."
           python3 -c "import PIL; print('Pillow available:', PIL.__version__)" 2>/dev/null || { echo "Installing Pillow via pip..."; python3 -m pip install --quiet Pillow || { echo "ERROR: Pillow install failed - STOPPING BUILD (no unpadded fallback)"; exit 1; }; }
           python3 - "$ICON_SRC" <<'PYEOF'
           import sys
@@ -72,32 +72,40 @@ jobs:
           with open("/tmp/icon_green.txt", "w") as f:
               f.write(hex_green)
           print(f"Icon green saved: /tmp/icon_green.txt = {hex_green} - ALL backgrounds will use this ONE color")
-          # Dome UNCHANGED at 60% (good size) centered on ICON green margin
-          nw, nh = max(1, int(W * 0.60)), max(1, int(H * 0.60))
+          # LAUNCHER (home screen): dome at 85% - fills square like other icons, 7.5% safe margin each side so dome stays INSIDE borders
+          nw, nh = max(1, int(W * 0.85)), max(1, int(H * 0.85))
           small = img.resize((nw, nh), Image.LANCZOS)
-          bg = Image.new("RGBA", (W, H), green)
-          bg.paste(small, ((W - nw) // 2, (H - nh) // 2), small)
-          bg.save("/tmp/icon_padded.png", "PNG")
-          print(f"Padded icon saved: /tmp/icon_padded.png (dome at 60% UNCHANGED = good size, ICON green margin)")
-          # splash.png: padded icon at 900x900 centered on 1080x1920 ICON green (ONE color, no light square)
+          bg_launcher = Image.new("RGBA", (W, H), green)
+          bg_launcher.paste(small, ((W - nw) // 2, (H - nh) // 2), small)
+          bg_launcher.save("/tmp/icon_padded_launcher.png", "PNG")
+          print(f"Launcher icon saved: /tmp/icon_padded_launcher.png (dome at 85% - BIGGER, fills square, dome INSIDE borders)")
+          # SPLASH (launch screen): dome at 60% UNCHANGED (good size)
+          nw2, nh2 = max(1, int(W * 0.60)), max(1, int(H * 0.60))
+          small2 = img.resize((nw2, nh2), Image.LANCZOS)
+          bg_splash = Image.new("RGBA", (W, H), green)
+          bg_splash.paste(small2, ((W - nw2) // 2, (H - nh2) // 2), small2)
+          bg_splash.save("/tmp/icon_padded.png", "PNG")
+          print(f"Splash icon saved: /tmp/icon_padded.png (dome at 60% UNCHANGED = good size)")
+          # splash.png: 60% padded icon at 900x900 centered on 1080x1920 ICON green (ONE color, no light square)
           canvas = Image.new("RGBA", (1080, 1920), green)
-          s = bg.resize((900, 900), Image.LANCZOS)
+          s = bg_splash.resize((900, 900), Image.LANCZOS)
           canvas.paste(s, ((1080 - 900) // 2, (1920 - 900) // 2), s)
           canvas.convert("RGB").save("android/app/src/main/res/drawable/splash.png", "PNG")
           print(f"splash.png saved: 1080x1920, dome 900x900 on ICON green {hex_green} (ONE color)")
           PYEOF
-          if [ ! -s /tmp/icon_padded.png ]; then echo "ERROR: padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
+          if [ ! -s /tmp/icon_padded_launcher.png ]; then echo "ERROR: launcher padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
+          if [ ! -s /tmp/icon_padded.png ]; then echo "ERROR: splash padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
           if [ ! -s android/app/src/main/res/drawable/splash.png ]; then echo "ERROR: splash.png was NOT created. STOPPING BUILD."; exit 1; fi
           if [ ! -s /tmp/icon_green.txt ]; then echo "ERROR: icon green was NOT saved. STOPPING BUILD."; exit 1; fi
           ICON_GREEN=$(cat /tmp/icon_green.txt)
           echo "ICON_GREEN for ALL backgrounds: $ICON_GREEN"
-          echo "OK: padded icon (60% UNCHANGED) + splash.png (ICON green) REALLY created (Python/Pillow)"
-          echo "Installing SIMPLE legacy icon (PNG, padded 60%, ICON green)..."
+          echo "OK: launcher icon (85% BIGGER) + splash icon (60% UNCHANGED) + splash.png (ICON green) REALLY created (Python/Pillow)"
+          echo "Installing SIMPLE legacy LAUNCHER icon (PNG, padded 85% BIGGER, ICON green)..."
           for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
             if [ -d "android/app/src/main/res/mipmap-$size" ]; then
-              cp /tmp/icon_padded.png android/app/src/main/res/mipmap-$size/ic_launcher.png
-              cp /tmp/icon_padded.png android/app/src/main/res/mipmap-$size/ic_launcher_round.png
-              echo " -> mipmap-$size done"
+              cp /tmp/icon_padded_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher.png
+              cp /tmp/icon_padded_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher_round.png
+              echo " -> mipmap-$size done (85% launcher)"
             fi
           done
           NOTIF_OK=false
@@ -155,7 +163,7 @@ jobs:
           for d in drawable drawable-hdpi drawable-mdpi drawable-xhdpi drawable-xxhdpi drawable-xxxhdpi; do
             mkdir -p android/app/src/main/res/$d
             cp /tmp/icon_padded.png android/app/src/main/res/$d/splash_fg.png
-            echo " -> $d/splash_fg.png done"
+            echo " -> $d/splash_fg.png done (60% splash)"
           done
           mkdir -p android/app/src/main/res/drawable-anydpi-v26
           cat > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml <<'EOF'
@@ -203,7 +211,7 @@ jobs:
           if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 60% UNCHANGED, ALL backgrounds ICON green $ICON_GREEN)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
           if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "Dome at 60% UNCHANGED (good size) + ALL backgrounds = ICON green $ICON_GREEN (ONE color, no light square) + adaptive splash (all densities) + simple legacy + notification installed"
+          echo "Launcher 85% BIGGER (fills square, dome INSIDE borders) + Splash 60% UNCHANGED (good size) + ALL backgrounds = ICON green $ICON_GREEN (ONE color) + adaptive splash (all densities) + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
