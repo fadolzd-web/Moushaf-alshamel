@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Simple legacy icon + notification + real SplashScreen API background and icon
+      - name: FIX ICON - Simple legacy icon + notification + adaptive splash icon (no distortion)
         run: |
           echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -47,7 +47,7 @@ jobs:
           done
           for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi; do
             if [ -d "$d" ]; then
-              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png
+              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml
             fi
           done
           IMG_CONVERT=""
@@ -139,18 +139,40 @@ jobs:
           else
             echo "No converter/icon for splash, keeping template splash"
           fi
-          echo "Creating DEDICATED LARGE open-screen icon (design at 90%)..."
+          echo "=== FIX: Adaptive splash icon (system renders it without stretching) ==="
+          echo "Why: A plain bitmap as windowSplashScreenAnimatedIcon gets stretched by the system. An Adaptive Icon (background + foreground) is the format the system handles correctly, so no distortion."
+          FG_OK=false
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
-            if $IMG_CONVERT "$ICON_SRC" -resize 90% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable/splash_icon.png; then
-              echo "Dedicated open-screen icon created (design at 90%)"
+            echo "Creating splash foreground: trimming empty padding so the dome fills the frame (BIG)..."
+            if $IMG_CONVERT "$ICON_SRC" -trim +repage -resize 432x432 -background none -gravity center -extent 432x432 android/app/src/main/res/drawable/splash_fg.png; then
+              echo "Splash foreground created (trimmed, dome fills frame)"
+              FG_OK=true
             else
-              echo "Dedicated open-screen icon creation failed"
+              echo "Foreground trim failed, using source icon directly as foreground"
+              if $IMG_CONVERT "$ICON_SRC" android/app/src/main/res/drawable/splash_fg.png; then
+                echo "Splash foreground created (source icon, untrimmed)"
+                FG_OK=true
+              else
+                echo "Foreground creation failed"
+              fi
             fi
           else
-            echo "No converter/icon for dedicated open-screen icon"
+            echo "No converter/icon for splash foreground"
+          fi
+          if [ "$FG_OK" = true ]; then
+            cat > android/app/src/main/res/drawable/splash_adaptive.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/transparent" />
+              <foreground android:drawable="@drawable/splash_fg" />
+          </adaptive-icon>
+          EOF
+            echo "Splash adaptive icon created (transparent background + trimmed dome foreground)"
+          else
+            echo "Skipping adaptive icon (no foreground available)"
           fi
           echo "=== FIX: Real SplashScreen API settings ==="
-          echo "Why: The SplashScreen API IGNORES android:background. It uses windowSplashScreenBackground (was unset -> white) and windowSplashScreenAnimatedIcon (was unset -> small launcher icon). Setting both explicitly."
+          echo "Setting windowSplashScreenBackground (dark green) + windowSplashScreenAnimatedIcon (adaptive icon)."
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
             echo "--- Checking $TF ---"
             if grep -q "NoActionBarLaunch" "$TF"; then
@@ -161,8 +183,12 @@ jobs:
                 echo "windowSplashScreenBackground already present in $TF, skipping"
               fi
               if ! grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_icon<\/item>' "$TF"
-                echo "Inserted windowSplashScreenAnimatedIcon -> splash_icon into $TF"
+                if [ "$FG_OK" = true ]; then
+                  sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>' "$TF"
+                  echo "Inserted windowSplashScreenAnimatedIcon -> splash_adaptive into $TF"
+                else
+                  echo "Skipping icon insert (no adaptive icon available)"
+                fi
               else
                 echo "windowSplashScreenAnimatedIcon already present in $TF, skipping"
               fi
@@ -179,11 +205,11 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png || echo "VERIFY: some icon files missing (non-fatal)"
-          echo "Checking that NO adaptive icon and NO transparent icon remain..."
-          if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive icon still present!"; else echo "OK: no adaptive icon (simple legacy icon active)"; fi
-          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent icon still present!"; else echo "OK: no transparent icon (real splash icon active)"; fi
-          echo "Simple legacy + notification + splash + real SplashScreen API settings installed"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_fg.png android/app/src/main/res/drawable/splash_adaptive.xml || echo "VERIFY: some icon files missing (non-fatal)"
+          echo "Checking that NO adaptive launcher icon and NO transparent icon remain..."
+          if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
+          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent icon still present!"; else echo "OK: no transparent icon (real adaptive splash icon active)"; fi
+          echo "Simple legacy + notification + splash + adaptive SplashScreen icon installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
