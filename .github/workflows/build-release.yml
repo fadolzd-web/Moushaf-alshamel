@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Simple legacy icon + notification + bigger splash + dedicated large open icon
+      - name: FIX ICON - Simple legacy icon + notification + bigger splash + print theme
         run: |
           echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -128,47 +128,34 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "Creating bigger splash (launch) icon..."
+          echo "Creating BIGGER splash (launch) icon - design at 90% so it is unmistakably big..."
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
-            if $IMG_CONVERT "$ICON_SRC" -resize 70% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
-              echo "Splash installed (bigger launch icon)"
+            if $IMG_CONVERT "$ICON_SRC" -resize 90% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
+              echo "Splash installed (design at 90% - big launch icon)"
             else
               echo "Splash creation failed, keeping template splash"
             fi
           else
             echo "No converter/icon for splash, keeping template splash"
           fi
-          echo "Creating DEDICATED LARGE open-screen icon (design at 90% - bigger when app opens)..."
+          echo "Creating DEDICATED LARGE open-screen icon (design at 90%)..."
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
             if $IMG_CONVERT "$ICON_SRC" -resize 90% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable/splash_icon.png; then
               echo "Dedicated open-screen icon created (design at 90%)"
-              echo "Looking for theme file (themes.xml or styles.xml, wherever it is)..."
-              ls android/app/src/main/res/values/ || echo "values dir not found"
-              THEME_FILES=$(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null)
-              echo "Theme files found: $THEME_FILES"
-              UPDATED=false
-              for TF in $THEME_FILES; do
-                if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-                  echo "Found splash icon setting in $TF:"
-                  grep -n "windowSplashScreenAnimatedIcon" "$TF"
-                  sed -i 's|<item name="windowSplashScreenAnimatedIcon">[^<]*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>|' "$TF"
-                  if grep -q "@drawable/splash_icon" "$TF"; then
-                    echo "VERIFIED: $TF now uses splash_icon"
-                    UPDATED=true
-                  else
-                    echo "WARNING: sed did not change $TF (format may differ)"
-                  fi
-                fi
-              done
-              if [ "$UPDATED" = false ]; then
-                echo "WARNING: windowSplashScreenAnimatedIcon not found/updated in any theme file (open screen will use launcher icon)"
-              fi
             else
-              echo "Dedicated open-screen icon creation failed, open screen will use launcher icon"
+              echo "Dedicated open-screen icon creation failed"
             fi
           else
-            echo "No converter/icon for dedicated open-screen icon, open screen will use launcher icon"
+            echo "No converter/icon for dedicated open-screen icon"
           fi
+          echo "=== PRINTING THEME FILES (to see what launch screen actually uses) ==="
+          THEME_FILES=$(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null)
+          echo "Theme files found: $THEME_FILES"
+          for TF in $THEME_FILES; do
+            echo "----- START $TF -----"
+            cat "$TF"
+            echo "----- END $TF -----"
+          done
           echo "=== VERIFY ICONS ==="
           ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_icon.png || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking that NO adaptive icon remains..."
@@ -229,4 +216,3 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
-          
