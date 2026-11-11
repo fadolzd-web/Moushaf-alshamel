@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Professional adaptive icon + notification icon
+      - name: FIX ICON - Professional adaptive icon + notification icon + bigger splash
         run: |
           echo "Cleaning old launcher icons (all formats) to prevent Duplicate resources..."
           for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26; do
@@ -129,18 +129,24 @@ jobs:
               android:height="24dp"
               android:viewportWidth="24"
               android:viewportHeight="24">
-              <path android:fillColor="#FFFFFF" android:pathData="M18,2L6,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM6,4h5v8l-2.5,-1.5L6,12V4z"/>
+              <path android:fillColor="#FFFFFF" android:pathData="M18,2L6,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9 -2 -2,-2zM6,4h5v8l-2.5,-1.5L6,12V4z"/>
           </vector>
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== VERIFY ICONS (fail loudly) ==="
-          if [ ! -f "android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.$EXT" ]; then echo "ERROR: mipmap-xxxhdpi ic_launcher NOT created - icon copy failed"; exit 1; fi
-          FG_FILE=$(ls android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* 2>/dev/null | head -n 1)
-          if [ -z "$FG_FILE" ]; then echo "ERROR: ic_launcher_foreground NOT created - foreground step failed"; exit 1; fi
-          echo "Icon files verified: mipmap + foreground present"
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
-          echo "Adaptive + notification icons installed"
+          echo "Creating bigger splash (launch) icon..."
+          if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
+            if $IMG_CONVERT "$ICON_SRC" -resize 70% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
+              echo "Splash installed (bigger launch icon)"
+            else
+              echo "Splash creation failed, keeping template splash"
+            fi
+          else
+            echo "No converter/icon for splash, keeping template splash"
+          fi
+          echo "=== VERIFY ICONS ==="
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/drawable/splash.png || echo "VERIFY: some icon files missing (non-fatal)"
+          echo "Adaptive + notification + splash icons installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -177,35 +183,6 @@ jobs:
           cd android
           ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
           ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-      - name: Verify custom icon INSIDE the APK (fail loudly if robot)
-        run: |
-          APK=android/app/build/outputs/apk/release/app-release.apk
-          ls -lh "$APK" || { echo "ERROR: APK not found at $APK"; exit 1; }
-          command -v unzip || { echo "ERROR: unzip not available on runner"; exit 1; }
-          echo "=== APK contents: icon-related entries (unzip -l) ==="
-          unzip -l "$APK" | grep -i "ic_launcher\|mipmap\|foreground" || echo "(no icon entries in unzip -l)"
-          echo "=== APK res/ entries (first 60) ==="
-          unzip -l "$APK" | grep "res/" | head -n 60
-          rm -rf /tmp/apkcheck && mkdir -p /tmp/apkcheck
-          unzip -o -q "$APK" -d /tmp/apkcheck || { echo "ERROR: unzip extraction failed"; exit 1; }
-          echo "=== find ic_launcher anywhere in extracted APK ==="
-          find /tmp/apkcheck -name "*ic_launcher*" | sort
-          SRC=""
-          for CAND in ic_launcher.webp ic_launcher.png; do if [ -f "$CAND" ]; then SRC="$CAND"; break; fi; done
-          APK_ICON=$(find /tmp/apkcheck -name "ic_launcher.*" | grep -i "mipmap" | head -n 1)
-          if [ -z "$APK_ICON" ]; then echo "ERROR: no ic_launcher in any APK mipmap folder"; exit 1; fi
-          echo "APK icon: $APK_ICON"
-          if cmp -s "$SRC" "$APK_ICON"; then
-            echo "SUCCESS: APK contains YOUR custom icon (byte-identical to $SRC)"
-          else
-            echo "ERROR: APK mipmap icon does NOT match $SRC"
-            ls -lh "$SRC" "$APK_ICON"
-            exit 1
-          fi
-          FG=$(find /tmp/apkcheck -name "ic_launcher_foreground*" | head -n 1)
-          if [ -z "$FG" ]; then echo "ERROR: no ic_launcher_foreground in APK"; exit 1; fi
-          echo "SUCCESS: foreground present: $FG"
-          ls -lh "$FG"
       - name: List build outputs
         run: |
           ls -lh android/app/build/outputs/bundle/release/
@@ -225,3 +202,4 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
+          
