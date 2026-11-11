@@ -30,9 +30,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Pad source icon to fit standard frame (no cutting anywhere) + simple legacy icon + notification + BIG unmasked splash
+      - name: FIX ICON - Padded source icon (fits frame, no cutting) + padded adaptive splash icon (dome IS shown, NOT cut) + simple legacy + notification
         run: |
-          echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
+          echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           rm -f android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp
           rm -f android/app/src/main/res/drawable/ic_launcher_foreground.png android/app/src/main/res/drawable/ic_launcher_foreground.webp
@@ -46,7 +46,7 @@ jobs:
           done
           for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-v26 android/app/src/main/res/drawable-anydpi-v26; do
             if [ -d "$d" ]; then
-              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml
+              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml "$d"/splash_transparent.xml
             fi
           done
           IMG_CONVERT=""
@@ -150,42 +150,56 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== FIX: BIG unmasked splash via full-screen background image ==="
-          echo "The system mask on the splash ICON is fixed-size and cannot be enlarged. So we stop using the masked icon entirely: the API icon becomes transparent (no masked icon shown), and the BIG dome lives in the full-screen background image (splash.png), which has NO mask - so the whole dome fits, unclipped, at 90% of the screen."
-          echo "Creating transparent API icon (so no masked icon is shown)..."
-          cat > android/app/src/main/res/drawable/splash_transparent.xml <<'EOF'
+          echo "=== FIX: Splash icon MUST show the dome (v24 made it transparent -> just green, no dome) ==="
+          echo "Why v24 failed: The window background (splash.png) is NEVER shown - the app goes from the API splash straight to the UI. So the dome MUST live in the API icon itself. Fix: adaptive splash icon with the PADDED design (88%), so the mask clips only the padding, not the dome. The splash will show dark green + full dome."
+          echo "Removing the transparent icon (it caused the green-only splash)..."
+          rm -f android/app/src/main/res/drawable/splash_transparent.xml
+          echo "Creating splash foreground (padded icon, design at 88% - fits in the mask, dome NOT cut)..."
+          mkdir -p android/app/src/main/res/drawable-xxxhdpi
+          if [ "$PNG_READY" = true ] && [ -f "$ICON_PNG" ]; then
+            cp "$ICON_PNG" android/app/src/main/res/drawable-xxxhdpi/splash_fg.png
+            echo "Splash foreground installed (splash_fg.png from padded icon)"
+          else
+            EXT="${ICON_FOR_USE##*.}"
+            cp "$ICON_FOR_USE" android/app/src/main/res/drawable-xxxhdpi/splash_fg.$EXT
+            echo "Splash foreground installed (splash_fg.$EXT from padded icon, no converter)"
+          fi
+          echo "Creating adaptive splash icon (foreground = padded icon, background = transparent)..."
+          cat > android/app/src/main/res/drawable/splash_adaptive.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="@android:color/transparent" />
-          </shape>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/transparent" />
+              <foreground android:drawable="@drawable/splash_fg" />
+          </adaptive-icon>
           EOF
-          echo "Transparent API icon created"
-          echo "Creating FULL-SCREEN splash background - dome at 90% of the screen, NO mask, nothing gets cut..."
+          echo "Adaptive splash icon created (splash_adaptive.xml)"
+          echo "Creating FULL-SCREEN splash background (fallback for android:background, dome at 90% of screen)..."
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_FOR_USE" ]; then
             if $IMG_CONVERT "$ICON_FOR_USE" -resize 90% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
-              echo "Full-screen splash installed (dome at 90% of screen, unmasked, padded so nothing gets cut)"
+              echo "Full-screen splash background installed (fallback)"
             else
-              echo "Splash creation failed, keeping template splash"
+              echo "Splash background creation failed, keeping template splash"
             fi
           else
-            echo "No converter/icon for splash, keeping template splash"
+            echo "No converter/icon for splash background, keeping template splash"
           fi
-          echo "=== FIX: Real SplashScreen API settings ==="
-          echo "Setting windowSplashScreenBackground (dark green) + windowSplashScreenAnimatedIcon (transparent, so no masked icon)."
+          echo "=== FIX: Real SplashScreen API settings - icon MUST be splash_adaptive (dome), NOT transparent ==="
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
             echo "--- Checking $TF ---"
             if grep -q "NoActionBarLaunch" "$TF"; then
-              if ! grep -q "windowSplashScreenBackground" "$TF"; then
+              if grep -q "windowSplashScreenBackground" "$TF"; then
+                sed -i 's|<item name="windowSplashScreenBackground">.*</item>|<item name="windowSplashScreenBackground">#1A3C2A</item>|' "$TF"
+                echo "Updated windowSplashScreenBackground to #1A3C2A in $TF"
+              else
                 sed -i '/android:background.*@drawable\/splash/a\    <item name="windowSplashScreenBackground">#1A3C2A<\/item>' "$TF"
                 echo "Inserted windowSplashScreenBackground #1A3C2A into $TF"
-              else
-                echo "windowSplashScreenBackground already present in $TF, skipping"
               fi
-              if ! grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_transparent<\/item>' "$TF"
-                echo "Inserted windowSplashScreenAnimatedIcon -> splash_transparent (no masked icon) into $TF"
+              if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
+                sed -i 's|<item name="windowSplashScreenAnimatedIcon">.*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>|' "$TF"
+                echo "Updated windowSplashScreenAnimatedIcon to splash_adaptive (dome) in $TF - replaced any old transparent value"
               else
-                echo "windowSplashScreenAnimatedIcon already present in $TF, skipping"
+                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>' "$TF"
+                echo "Inserted windowSplashScreenAnimatedIcon -> splash_adaptive (dome) into $TF"
               fi
             else
               echo "No Launch theme in $TF, skipping"
@@ -200,11 +214,12 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_transparent.xml || echo "VERIFY: some icon files missing (non-fatal)"
-          echo "Checking that NO adaptive launcher icon and NO adaptive splash icon remain (both were masked and clipped)..."
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.* || echo "VERIFY: some icon files missing (non-fatal)"
+          echo "Checking splash icon state..."
+          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present!"; else echo "OK: no transparent splash icon (dome WILL show)"; fi
+          if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present (dome, padded, NOT cut)"; else echo "WARNING: adaptive splash icon missing!"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon still present!"; else echo "OK: no adaptive splash icon (unmasked full-screen background active)"; fi
-          echo "Padded source icon + simple legacy + notification + unmasked full-screen splash installed"
+          echo "Padded source icon + padded adaptive splash (dome shown, NOT cut) + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -260,3 +275,4 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
+          
