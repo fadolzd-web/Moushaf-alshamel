@@ -49,32 +49,36 @@ jobs:
           elif command -v magick >/dev/null 2>&1; then IMG_CONVERT="magick"; fi
           echo "Image converter: ${IMG_CONVERT:-none (using fallbacks)}"
           ICON_SRC=""
-          if [ -f "ic_launcher.webp" ]; then ICON_SRC="ic_launcher.webp"; elif [ -f "ic_launcher.png" ]; then ICON_SRC="ic_launcher.png"; fi
-          if [ -n "$ICON_SRC" ]; then
-            echo "Installing launcher icon from $ICON_SRC..."
-            EXT="${ICON_SRC##*.}"
-            for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
-              if [ -d "android/app/src/main/res/mipmap-$size" ]; then
-                cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher.$EXT
-                cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher_round.$EXT
-                echo " -> mipmap-$size done"
-              fi
-            done
-            mkdir -p android/app/src/main/res/drawable-xxxhdpi
-            if [ -n "$IMG_CONVERT" ]; then
-              echo "Creating adaptive foreground (safe-zone, design at 66%)..."
-              if $IMG_CONVERT "$ICON_SRC" -resize 66% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png; then
-                echo "Foreground installed (safe-zone)"
-              else
-                echo "Foreground conversion failed, using icon directly"
-                cp "$ICON_SRC" android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.$EXT
-              fi
+          for CAND in ic_launcher.webp ic_launcher.png icon.webp icon.png app-icon.webp app-icon.png app_icon.webp app_icon.png logo.webp logo.png assets/ic_launcher.webp assets/ic_launcher.png assets/icon.webp assets/icon.png assets/icon-only-light.webp assets/icon-only-light.png www/icon.png resources/icon.png resources/icon-only-light.png; do
+            if [ -f "$CAND" ]; then ICON_SRC="$CAND"; echo "Found launcher icon source: $CAND"; break; fi
+          done
+          if [ -z "$ICON_SRC" ]; then
+            echo "ERROR: No launcher icon file found in repo!"
+            echo "Commit one of these to the repo root: ic_launcher.webp or ic_launcher.png"
+            echo "The build will NOT silently use the default Android robot icon."
+            exit 1
+          fi
+          echo "Installing launcher icon from $ICON_SRC..."
+          EXT="${ICON_SRC##*.}"
+          for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
+            if [ -d "android/app/src/main/res/mipmap-$size" ]; then
+              cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher.$EXT
+              cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher_round.$EXT
+              echo " -> mipmap-$size done"
+            fi
+          done
+          mkdir -p android/app/src/main/res/drawable-xxxhdpi
+          if [ -n "$IMG_CONVERT" ]; then
+            echo "Creating adaptive foreground (safe-zone, design at 66%)..."
+            if $IMG_CONVERT "$ICON_SRC" -resize 66% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png; then
+              echo "Foreground installed (safe-zone)"
             else
-              echo "No image converter, using icon as foreground directly"
+              echo "Foreground conversion failed, using icon directly"
               cp "$ICON_SRC" android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.$EXT
             fi
           else
-            echo "No ic_launcher.webp or ic_launcher.png in root, using default"
+            echo "No image converter, using icon as foreground directly"
+            cp "$ICON_SRC" android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.$EXT
           fi
           mkdir -p android/app/src/main/res/mipmap-anydpi-v26
           cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
@@ -130,6 +134,8 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
+          echo "=== VERIFY ICONS ==="
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml || echo "VERIFY FAILED: some icon files missing"
           echo "Adaptive + notification icons installed"
       - name: Decode Keystore
         env:
