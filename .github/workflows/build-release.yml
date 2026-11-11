@@ -28,118 +28,74 @@ jobs:
       - run: npx cap sync android
       - name: FIX MIN SDK + TARGET SDK - Google Play requires minSdk 24+ AND targetSdk 36+. Set minSdk 26, targetSdk 36, compileSdk 36.
         run: |
-          echo "=== FIX: minSdk 22->26 (Play needs 24+), targetSdk 34->36 (Play needs 36+), compileSdk 34->36 ==="
-          echo "Before:"
-          grep -rn "minSdkVersion\|targetSdkVersion\|compileSdkVersion\|compileSdk \|targetSdk " android/app/build.gradle android/variables.gradle android/build.gradle 2>/dev/null || echo " (no SDK lines found)"
+          echo "=== FIX: minSdk 22->26, targetSdk 34->36, compileSdk 34->36 ==="
+          grep -rn "minSdkVersion\|targetSdkVersion\|compileSdkVersion" android/app/build.gradle android/variables.gradle android/build.gradle 2>/dev/null || echo " (no SDK lines found)"
           python3 - <<'PYEOF'
-          import re, glob
+          import re
           files = ["android/app/build.gradle", "android/variables.gradle", "android/build.gradle"]
           for tf in files:
               try:
-                  with open(tf, encoding="utf-8") as f:
-                      content = f.read()
+                  content = open(tf, encoding="utf-8").read()
               except FileNotFoundError:
-                  print(f"Skip (not found): {tf}")
+                  print("Skip:", tf)
                   continue
               orig = content
-              # minSdkVersion -> 26
               content = re.sub(r'minSdkVersion\s*=\s*\d+', 'minSdkVersion = 26', content)
               content = re.sub(r'minSdkVersion\s+\d+', 'minSdkVersion 26', content)
-              content = re.sub(r'\bminSdk\s+\d+', 'minSdk 26', content)
-              # targetSdkVersion -> 36
               content = re.sub(r'targetSdkVersion\s*=\s*\d+', 'targetSdkVersion = 36', content)
               content = re.sub(r'targetSdkVersion\s+\d+', 'targetSdkVersion 36', content)
               content = re.sub(r'\btargetSdk\s+\d+', 'targetSdk 36', content)
-              # compileSdkVersion -> 36
               content = re.sub(r'compileSdkVersion\s*=\s*\d+', 'compileSdkVersion = 36', content)
               content = re.sub(r'compileSdkVersion\s+\d+', 'compileSdkVersion 36', content)
               content = re.sub(r'\bcompileSdk\s+\d+', 'compileSdk 36', content)
               if content != orig:
-                  with open(tf, "w", encoding="utf-8") as f:
-                      f.write(content)
-                  print(f"Updated SDKs: {tf}")
-              else:
-                  print(f"No SDK change: {tf}")
-          print("SDK fix done (Python, no fragile sed)")
+                  open(tf, "w", encoding="utf-8").write(content)
+                  print("Updated SDKs:", tf)
+          print("SDK fix done")
           PYEOF
-          echo "After:"
-          grep -rn "minSdkVersion\|targetSdkVersion\|compileSdkVersion\|compileSdk \|targetSdk " android/app/build.gradle android/variables.gradle android/build.gradle 2>/dev/null || echo " (still not found - check build.gradle format)"
-          echo "AGP version (for compileSdk 36 support check):"
-          grep -rn "com.android.tools.build:gradle" android/build.gradle 2>/dev/null || echo " (AGP line not found)"
-          echo "OK: minSdk 26 + targetSdk 36 + compileSdk 36 (Google Play accepts)"
-      - name: FIX VERSION CODE - Google Play rejects versionCode 1 (already used). Use GitHub run number for unique, increasing versionCode.
+          grep -rn "minSdkVersion\|targetSdkVersion\|compileSdkVersion" android/app/build.gradle android/variables.gradle android/build.gradle 2>/dev/null || echo " (still not found)"
+      - name: FIX VERSION CODE - Google Play rejects versionCode 1 (already used). Use GitHub run number.
         env:
           RUN_NUMBER: ${{ github.run_number }}
         run: |
-          echo "=== FIX: versionCode 1 -> RUN_NUMBER (GitHub run number, unique + increasing, Play accepts) ==="
           echo "Run number: $RUN_NUMBER"
           python3 - <<'PYEOF'
           import re, os
           run_number = int(os.environ.get("RUN_NUMBER", "2"))
           version_code = max(run_number, 2)
-          version_name = f"1.0.{version_code}"
-          print(f"Run number: {run_number}, versionCode: {version_code}, versionName: {version_name}")
-          for tf in ["android/app/build.gradle"]:
-              try:
-                  with open(tf, encoding="utf-8") as f:
-                      content = f.read()
-              except FileNotFoundError:
-                  print(f"Skip (not found): {tf}")
-                  continue
-              orig = content
-              # versionCode -> run_number (handles "versionCode 1" and "versionCode = 1")
-              content = re.sub(r'versionCode\s*=\s*\d+', f'versionCode = {version_code}', content)
-              content = re.sub(r'versionCode\s+\d+', f'versionCode {version_code}', content)
-              # versionName -> 1.0.<run_number> (handles double and single quotes, with or without =)
-              content = re.sub(r'versionName\s*=\s*"[^"]+"', f'versionName = "{version_name}"', content)
-              content = re.sub(r"versionName\s*=\s*'[^']+'", f"versionName = '{version_name}'", content)
-              content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{version_name}"', content)
-              content = re.sub(r"versionName\s+'[^']+'", f"versionName '{version_name}'", content)
-              if content != orig:
-                  with open(tf, "w", encoding="utf-8") as f:
-                      f.write(content)
-                  print(f"Updated versionCode/versionName: {tf}")
-              else:
-                  print(f"No version change: {tf} (check format - versionCode may be set via a variable)")
+          version_name = "1.0." + str(version_code)
+          print("versionCode:", version_code, "versionName:", version_name)
+          tf = "android/app/build.gradle"
+          content = open(tf, encoding="utf-8").read()
+          content = re.sub(r'versionCode\s*=\s*\d+', "versionCode = " + str(version_code), content)
+          content = re.sub(r'versionCode\s+\d+', "versionCode " + str(version_code), content)
+          content = re.sub(r'versionName\s*=\s*"[^"]+"', 'versionName = "' + version_name + '"', content)
+          content = re.sub(r'versionName\s+"[^"]+"', 'versionName "' + version_name + '"', content)
+          open(tf, "w", encoding="utf-8").write(content)
           print("VersionCode fix done")
           PYEOF
-          echo "After:"
-          grep -rn "versionCode\|versionName" android/app/build.gradle 2>/dev/null || echo " (version lines not found - check build.gradle format)"
-          echo "OK: versionCode = GitHub run number (unique, increasing, Play accepts)"
-      - name: FIX ICON - Launcher BIGGER (85%, fills square like other icons, dome INSIDE borders). Splash UNCHANGED (60%, good). ALL backgrounds = ICON green (one color, ALL themes via Python). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
+          grep -rn "versionCode\|versionName" android/app/build.gradle 2>/dev/null || echo " (version lines not found)"
+      - name: FIX ICON STEP 1 - Padding (ONE Python block only, no nested heredoc)
         run: |
-          echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
+          echo "Cleaning old launcher icons..."
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           rm -f android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp
           rm -f android/app/src/main/res/drawable/ic_launcher_foreground.png android/app/src/main/res/drawable/ic_launcher_foreground.webp
           rm -f android/app/src/main/res/values/ic_launcher_background.xml
-          echo "Cleaning old launcher icons (all formats)..."
           for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
-            if [ -d "$d" ]; then
-              rm -f "$d"/ic_launcher.png "$d"/ic_launcher.webp "$d"/ic_launcher_round.png "$d"/ic_launcher_round.webp
-              echo " -> cleaned $d"
-            fi
+          if [ -d "$d" ]; then rm -f "$d"/ic_launcher.png "$d"/ic_launcher.webp "$d"/ic_launcher_round.png "$d"/ic_launcher_round.webp; echo "cleaned $d"; fi
           done
           for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-v26 android/app/src/main/res/drawable-anydpi-v26; do
-            if [ -d "$d" ]; then
-              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml "$d"/splash_transparent.xml
-            fi
+          if [ -d "$d" ]; then rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml "$d"/splash_transparent.xml; fi
           done
-          echo "Creating ALL drawable folders we will write to (fresh Capacitor project may not have them - v30 failed here)..."
           mkdir -p android/app/src/main/res/drawable android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-anydpi-v26
           ICON_SRC=""
           for CAND in ic_launcher.webp ic_launcher.png icon.webp icon.png app-icon.webp app-icon.png app_icon.webp app_icon.png logo.webp logo.png assets/ic_launcher.webp assets/ic_launcher.png assets/icon.webp assets/icon.png assets/icon-only-light.webp assets/icon-only-light.png www/icon.png resources/icon.png resources/icon-only-light.png; do
-            if [ -f "$CAND" ]; then ICON_SRC="$CAND"; echo "Found launcher icon source: $CAND"; break; fi
+          if [ -f "$CAND" ]; then ICON_SRC="$CAND"; echo "Found launcher icon source: $CAND"; break; fi
           done
-          if [ -z "$ICON_SRC" ]; then
-            echo "ERROR: No launcher icon file found in repo!"
-            echo "Commit one of these to the repo root: ic_launcher.webp or ic_launcher.png"
-            echo "The build will NOT silently use the default Android robot icon."
-            exit 1
-          fi
-          echo "=== FIX: Launcher BIGGER (85%), Splash UNCHANGED (60%), ALL backgrounds = ICON green (ONE color, ALL themes via Python) ==="
-          echo "Why v34 failed: the 'Ensuring Launch theme' sed used a fragile { } block with \\n - sed error 'unmatched {' stopped the build. Fix: do the WHOLE theme update in Python (no fragile sed). Also confirmed: styles.xml has NO windowSplashScreenBackground at all, so the Launch theme really was missing it."
-          python3 -c "import PIL; print('Pillow available:', PIL.__version__)" 2>/dev/null || { echo "Installing Pillow via pip..."; python3 -m pip install --quiet Pillow || { echo "ERROR: Pillow install failed - STOPPING BUILD (no unpadded fallback)"; exit 1; }; }
+          if [ -z "$ICON_SRC" ]; then echo "ERROR: No launcher icon file found in repo! Commit ic_launcher.webp or ic_launcher.png to repo root."; exit 1; fi
+          echo "ICON_SRC=$ICON_SRC" > /tmp/icon_src.txt
+          python3 -c "import PIL; print('Pillow:', PIL.__version__)" 2>/dev/null || python3 -m pip install --quiet Pillow
           python3 - "$ICON_SRC" <<'PYEOF'
           import sys
           from PIL import Image
@@ -148,134 +104,66 @@ jobs:
           W, H = img.size
           green = img.getpixel((0, H // 2))
           hex_green = "#%02X%02X%02X" % (green[0], green[1], green[2])
-          print(f"Icon size: {W}x{H}, ICON green from left-edge middle (0,{H//2}): {green} = {hex_green}")
-          with open("/tmp/icon_green.txt", "w") as f:
-              f.write(hex_green)
-          print(f"Icon green saved: /tmp/icon_green.txt = {hex_green} - ALL backgrounds will use this ONE color")
-          # LAUNCHER (home screen): dome at 85% - fills square like other icons, 7.5% safe margin each side so dome stays INSIDE borders
+          print("Icon size:", W, "x", H, "ICON green:", hex_green)
+          open("/tmp/icon_green.txt", "w").write(hex_green)
           nw, nh = max(1, int(W * 0.85)), max(1, int(H * 0.85))
           small = img.resize((nw, nh), Image.LANCZOS)
           bg_launcher = Image.new("RGBA", (W, H), green)
           bg_launcher.paste(small, ((W - nw) // 2, (H - nh) // 2), small)
           bg_launcher.save("/tmp/icon_padded_launcher.png", "PNG")
-          print(f"Launcher icon saved: /tmp/icon_padded_launcher.png (dome at 85% - BIGGER, fills square, dome INSIDE borders)")
-          # SPLASH (launch screen): dome at 60% UNCHANGED (good size)
+          print("Launcher saved: dome at 85%")
           nw2, nh2 = max(1, int(W * 0.60)), max(1, int(H * 0.60))
           small2 = img.resize((nw2, nh2), Image.LANCZOS)
           bg_splash = Image.new("RGBA", (W, H), green)
           bg_splash.paste(small2, ((W - nw2) // 2, (H - nh2) // 2), small2)
           bg_splash.save("/tmp/icon_padded.png", "PNG")
-          print(f"Splash icon saved: /tmp/icon_padded.png (dome at 60% UNCHANGED = good size)")
-          # splash.png: 60% padded icon at 900x900 centered on 1080x1920 ICON green (ONE color, no light square)
+          print("Splash saved: dome at 60%")
           canvas = Image.new("RGBA", (1080, 1920), green)
           s = bg_splash.resize((900, 900), Image.LANCZOS)
           canvas.paste(s, ((1080 - 900) // 2, (1920 - 900) // 2), s)
           canvas.convert("RGB").save("android/app/src/main/res/drawable/splash.png", "PNG")
-          print(f"splash.png saved: 1080x1920, dome 900x900 on ICON green {hex_green} (ONE color)")
+          print("splash.png saved: 1080x1920 on ICON green")
           PYEOF
-          if [ ! -s /tmp/icon_padded_launcher.png ]; then echo "ERROR: launcher padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
-          if [ ! -s /tmp/icon_padded.png ]; then echo "ERROR: splash padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
-          if [ ! -s android/app/src/main/res/drawable/splash.png ]; then echo "ERROR: splash.png was NOT created. STOPPING BUILD."; exit 1; fi
-          if [ ! -s /tmp/icon_green.txt ]; then echo "ERROR: icon green was NOT saved. STOPPING BUILD."; exit 1; fi
+          test -s /tmp/icon_padded_launcher.png || { echo "ERROR: launcher padded icon NOT created"; exit 1; }
+          test -s /tmp/icon_padded.png || { echo "ERROR: splash padded icon NOT created"; exit 1; }
+          test -s android/app/src/main/res/drawable/splash.png || { echo "ERROR: splash.png NOT created"; exit 1; }
+          test -s /tmp/icon_green.txt || { echo "ERROR: icon green NOT saved"; exit 1; }
+          echo "STEP 1 OK: padding done"
+      - name: FIX ICON STEP 2 - Install launcher + splash files (NO Python heredoc, NO nested heredoc)
+        run: |
           ICON_GREEN=$(cat /tmp/icon_green.txt)
-          echo "ICON_GREEN for ALL backgrounds: $ICON_GREEN"
-          echo "OK: launcher icon (85% BIGGER) + splash icon (60% UNCHANGED) + splash.png (ICON green) REALLY created (Python/Pillow)"
-          echo "Installing SIMPLE legacy LAUNCHER icon (PNG, padded 85% BIGGER, ICON green)..."
+          echo "ICON_GREEN: $ICON_GREEN"
           for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
-            if [ -d "android/app/src/main/res/mipmap-$size" ]; then
-              cp /tmp/icon_padded_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher.png
-              cp /tmp/icon_padded_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher_round.png
-              echo " -> mipmap-$size done (85% launcher)"
-            fi
+          if [ -d "android/app/src/main/res/mipmap-$size" ]; then cp /tmp/icon_padded_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher.png; cp /tmp/icon_padded_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher_round.png; echo "mipmap-$size done"; fi
           done
-          NOTIF_OK=false
-          if [ -f "ic_stat_notification.png" ]; then
-            echo "Installing notification icon PNG..."
-            mkdir -p android/app/src/main/res/drawable-xxxhdpi
-            cp ic_stat_notification.png android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png
-            rm -f android/app/src/main/res/drawable/ic_stat_notification.xml
-            NOTIF_OK=true
-            echo "Notification PNG installed"
-          elif [ -f "ic_stat_notification_source.webp" ] || [ -f "ic_stat_notification_source.png" ]; then
-            SRC=""
-            if [ -f "ic_stat_notification_source.webp" ]; then SRC="ic_stat_notification_source.webp"; else SRC="ic_stat_notification_source.png"; fi
-            echo "Converting notification source ($SRC) to transparent PNG via Pillow..."
-            mkdir -p android/app/src/main/res/drawable-xxxhdpi
-            python3 - "$SRC" <<'PYEOF'
-          import sys
-          from PIL import Image
-          src = sys.argv[1]
-          img = Image.open(src).convert("RGBA")
-          px = img.load()
-          w, h = img.size
-          for y in range(h):
-              for x in range(w):
-                  r, g, b, a = px[x, y]
-                  if r > 200 and g < 80 and b > 200:
-                      px[x, y] = (r, g, b, 0)
-          img.save("android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png", "PNG")
-          print("Notification PNG (converted) saved")
-          PYEOF
-            if [ -s android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png ]; then
-              rm -f android/app/src/main/res/drawable/ic_stat_notification.xml
-              NOTIF_OK=true
-              echo "Notification PNG (converted) installed"
-            else
-              echo "Notification conversion failed, using vector fallback"
-            fi
-          fi
-          if [ "$NOTIF_OK" = false ]; then
-            cat > android/app/src/main/res/drawable/ic_stat_notification.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <vector xmlns:android="http://schemas.android.com/apk/res/android"
-              android:width="24dp"
-              android:height="24dp"
-              android:viewportWidth="24"
-              android:viewportHeight="24">
-              <path android:fillColor="#FFFFFF" android:pathData="M18,2L6,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9 -2 -2,-2zM6,4h5v8l-2.5,-1.5L6,12V4z"/>
-          </vector>
-          EOF
-            echo "Notification vector installed"
-          fi
-          echo "=== SPLASH: Adaptive icon with dome at 60% (UNCHANGED, good size), ALL backgrounds = ICON green (ALL themes via Python) ==="
           rm -f android/app/src/main/res/drawable/splash_transparent.xml
-          echo "Installing splash foreground in ALL drawable density folders (so system finds it whatever the device density)..."
           for d in drawable drawable-hdpi drawable-mdpi drawable-xhdpi drawable-xxhdpi drawable-xxxhdpi; do
-            mkdir -p android/app/src/main/res/$d
-            cp /tmp/icon_padded.png android/app/src/main/res/$d/splash_fg.png
-            echo " -> $d/splash_fg.png done (60% splash)"
-          done
+          mkdir -p android/app/src/main/res/$d; cp /tmp/icon_padded.png android/app/src/main/res/$d/splash_fg.png; echo "$d/splash_fg.png done"; done
           mkdir -p android/app/src/main/res/drawable-anydpi-v26
-          cat > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@android:color/transparent" />
-              <foreground android:drawable="@drawable/splash_fg" />
-          </adaptive-icon>
-          EOF
-          echo "Adaptive splash icon created (drawable-anydpi-v26/splash_adaptive.xml)"
-          echo "=== SplashScreen API settings: icon = splash_adaptive (dome 60%), background = ICON green $ICON_GREEN (ONE color, ALL themes via Python) ==="
-          echo "FIX: Whole theme update in Python (v34 fragile sed with { } crashed the build). Python replaces ALL occurrences + inserts into Launch theme if missing."
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">' '    <background android:drawable="@android:color/transparent" />' '    <foreground android:drawable="@drawable/splash_fg" />' '</adaptive-icon>' > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml
+          echo "Adaptive splash icon created"
+          printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">' '    <path android:fillColor="#FFFFFF" android:pathData="M18,2L6,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9 -2 -2,-2zM6,4h5v8l-2.5,-1.5L6,12V4z"/>' '</vector>' > android/app/src/main/res/drawable/ic_stat_notification.xml
+          echo "Notification vector installed"
+          echo "STEP 2 OK: launcher + splash files installed"
+      - name: FIX ICON STEP 3 - Theme backgrounds = ICON green (ONE Python block only, no nested heredoc)
+        run: |
+          ICON_GREEN=$(cat /tmp/icon_green.txt)
+          echo "Theme update: ALL windowSplashScreenBackground -> $ICON_GREEN"
           python3 - "$ICON_GREEN" <<'PYEOF'
           import sys, re, glob
           icon_green = sys.argv[1]
           files = glob.glob("android/app/src/main/res/**/themes.xml", recursive=True) + glob.glob("android/app/src/main/res/**/styles.xml", recursive=True)
-          print(f"Theme files found: {files}")
+          print("Theme files:", files)
           for tf in files:
-              with open(tf, encoding="utf-8") as f:
-                  content = f.read()
+              content = open(tf, encoding="utf-8").read()
               orig = content
-              # Replace ALL windowSplashScreenBackground values
-              content = re.sub(r'<item name="windowSplashScreenBackground">.*?</item>', f'<item name="windowSplashScreenBackground">{icon_green}</item>', content)
-              # Replace ALL windowSplashScreenAnimatedIcon values
+              content = re.sub(r'<item name="windowSplashScreenBackground">.*?</item>', '<item name="windowSplashScreenBackground">' + icon_green + '</item>', content)
               content = re.sub(r'<item name="windowSplashScreenAnimatedIcon">.*?</item>', '<item name="windowSplashScreenAnimatedIcon">@drawable/splash_adaptive</item>', content)
-              # If background still missing, insert BOTH items into Launch theme (NoActionBarLaunch or any style with Launch in name)
               if "windowSplashScreenBackground" not in content:
-                  print(f"Background missing in {tf} - inserting into Launch theme...")
+                  print("Background missing in", tf, "- inserting into Launch theme")
+                  items = '\n    <item name="windowSplashScreenBackground">' + icon_green + '</item>\n    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_adaptive</item>'
                   def insert_launch(m):
                       block = m.group(0)
-                      items = f'\n    <item name="windowSplashScreenBackground">{icon_green}</item>\n    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_adaptive</item>'
-                      # Insert after the android:background line if present, else right after <style ...>
                       if "android:background" in block:
                           block = re.sub(r'(<item name="android:background">.*?</item>)', r'\1' + items, block, count=1)
                       else:
@@ -283,7 +171,90 @@ jobs:
                       return block
                   new_content = re.sub(r'<style[^>]*NoActionBarLaunch[^>]*>.*?</style>', insert_launch, content, flags=re.DOTALL)
                   if new_content == content:
-                      # Fallback: any style with Launch in the name
                       new_content = re.sub(r'<style[^>]*Launch[^>]*>.*?</style>', insert_launch, content, flags=re.DOTALL)
                   content = new_content
-                  if "windowSplashS
+              elif "windowSplashScreenAnimatedIcon" not in content:
+                  print("AnimatedIcon missing in", tf, "- inserting")
+                  item = '\n    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_adaptive</item>'
+                  def insert_icon(m):
+                      block = m.group(0)
+                      if "android:background" in block:
+                          block = re.sub(r'(<item name="android:background">.*?</item>)', r'\1' + item, block, count=1)
+                      else:
+                          block = re.sub(r'(<style[^>]*>)', r'\1' + item, block, count=1)
+                      return block
+                  content = re.sub(r'<style[^>]*NoActionBarLaunch[^>]*>.*?</style>', insert_icon, content, flags=re.DOTALL)
+              if content != orig:
+                  open(tf, "w", encoding="utf-8").write(content)
+                  print("Updated theme:", tf)
+              else:
+                  print("No change:", tf)
+          print("Theme update done (Python, no fragile sed)")
+          PYEOF
+          echo "=== PRINTING THEME FILES ==="
+          for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do echo "----- START $TF -----"; cat "$TF"; echo "----- END $TF -----"; done
+          echo "=== VERIFY windowSplashScreenBackground (MUST ALL be $ICON_GREEN) ==="
+          grep -rn "windowSplashScreenBackground" android/app/src/main/res/ 2>/dev/null || echo "WARNING: No windowSplashScreenBackground found!"
+          echo "=== VERIFY ICONS ==="
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.png || echo "VERIFY: some icon files missing"
+          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present!"; else echo "OK: no transparent splash icon"; fi
+          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash present"; else echo "WARNING: adaptive splash missing!"; fi
+          if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash in plain drawable (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable"; fi
+          if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher still present!"; else echo "OK: no adaptive launcher"; fi
+          echo "STEP 3 OK: theme + verify done"
+      - name: Decode Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks; fi
+      - name: Create key.properties
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$STORE_PASSWORD" ]; then echo "storeFile=release-key.jks" > android/key.properties; echo "storePassword=$STORE_PASSWORD" >> android/key.properties; echo "keyAlias=$KEY_ALIAS" >> android/key.properties; echo "keyPassword=$KEY_PASSWORD" >> android/key.properties; fi
+      - name: Check signing secrets - fail loudly if missing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=""
+          [ -z "$KEYSTORE_BASE64" ] && missing="$missing KEYSTORE_BASE64"
+          [ -z "$STORE_PASSWORD" ] && missing="$missing STORE_PASSWORD"
+          [ -z "$KEY_ALIAS" ] && missing="$missing KEY_ALIAS"
+          [ -z "$KEY_PASSWORD" ] && missing="$missing KEY_PASSWORD"
+          if [ -n "$missing" ]; then echo "MISSING SECRETS:$missing"; exit 1; fi
+          echo "All 4 signing secrets present"
+      - run: chmod +x android/gradlew
+      - name: Build AAB + APK Release
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          cd android
+          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+      - name: List build outputs
+        run: |
+          ls -lh android/app/build/outputs/bundle/release/
+          ls -lh android/app/build/outputs/apk/release/
+      - name: Verify APK signature (apksigner)
+        run: |
+          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | head -n 1)
+          echo "apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
+      - name: Upload AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: AAB-للبلاي-ستور
+          path: android/app/build/outputs/bundle/release/app-release.aab
+      - name: Upload APK Release
+        uses: actions/upload-artifact@v4
+        with:
+          name: APK-موقع-نهائي
+          path: android/app/build/outputs/apk/release/*.apk
+          
