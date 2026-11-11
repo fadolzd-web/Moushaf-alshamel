@@ -30,10 +30,15 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Professional adaptive icon + notification icon + bigger splash
+      - name: FIX ICON - Simple legacy icon (the one that worked) + notification + bigger splash
         run: |
-          echo "Cleaning old launcher icons (all formats) to prevent Duplicate resources..."
-          for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26; do
+          echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
+          rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          rm -f android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp
+          rm -f android/app/src/main/res/drawable/ic_launcher_foreground.png android/app/src/main/res/drawable/ic_launcher_foreground.webp
+          rm -f android/app/src/main/res/values/ic_launcher_background.xml
+          echo "Cleaning old launcher icons (all formats)..."
+          for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi; do
             if [ -d "$d" ]; then
               rm -f "$d"/ic_launcher.png "$d"/ic_launcher.webp "$d"/ic_launcher_round.png "$d"/ic_launcher_round.webp
               echo " -> cleaned $d"
@@ -41,7 +46,7 @@ jobs:
           done
           for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi; do
             if [ -d "$d" ]; then
-              rm -f "$d"/ic_launcher_foreground.png "$d"/ic_launcher_foreground.webp "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp
+              rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp
             fi
           done
           IMG_CONVERT=""
@@ -58,43 +63,32 @@ jobs:
             echo "The build will NOT silently use the default Android robot icon."
             exit 1
           fi
-          echo "Installing launcher icon from $ICON_SRC..."
-          EXT="${ICON_SRC##*.}"
+          echo "Installing SIMPLE legacy icon (PNG - the format that always worked)..."
+          ICON_PNG="/tmp/icon_legacy.png"
+          PNG_READY=false
+          if [ -n "$IMG_CONVERT" ]; then
+            if $IMG_CONVERT "$ICON_SRC" "$ICON_PNG"; then
+              echo "Converted source to PNG"
+              PNG_READY=true
+            else
+              echo "PNG conversion failed, using source directly"
+            fi
+          else
+            echo "No image converter, using source directly"
+          fi
           for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
             if [ -d "android/app/src/main/res/mipmap-$size" ]; then
-              cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher.$EXT
-              cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher_round.$EXT
+              if [ "$PNG_READY" = true ]; then
+                cp "$ICON_PNG" android/app/src/main/res/mipmap-$size/ic_launcher.png
+                cp "$ICON_PNG" android/app/src/main/res/mipmap-$size/ic_launcher_round.png
+              else
+                EXT="${ICON_SRC##*.}"
+                cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher.$EXT
+                cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher_round.$EXT
+              fi
               echo " -> mipmap-$size done"
             fi
           done
-          mkdir -p android/app/src/main/res/drawable-xxxhdpi
-          if [ -n "$IMG_CONVERT" ]; then
-            echo "Creating adaptive foreground (safe-zone, design at 66%)..."
-            if $IMG_CONVERT "$ICON_SRC" -resize 66% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png; then
-              echo "Foreground installed (safe-zone)"
-            else
-              echo "Foreground conversion failed, using icon directly"
-              cp "$ICON_SRC" android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.$EXT
-            fi
-          else
-            echo "No image converter, using icon as foreground directly"
-            cp "$ICON_SRC" android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.$EXT
-          fi
-          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
-          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-              <background android:drawable="@color/ic_launcher_background"/>
-              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
-          </adaptive-icon>
-          EOF
-          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
-          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
-          <?xml version="1.0" encoding="utf-8"?>
-          <resources>
-              <color name="ic_launcher_background">#1A3C2A</color>
-          </resources>
-          EOF
           mkdir -p android/app/src/main/res/drawable
           NOTIF_OK=false
           if [ -f "ic_stat_notification.png" ]; then
@@ -145,8 +139,10 @@ jobs:
             echo "No converter/icon for splash, keeping template splash"
           fi
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.* android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/drawable/splash.png || echo "VERIFY: some icon files missing (non-fatal)"
-          echo "Adaptive + notification + splash icons installed"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png || echo "VERIFY: some icon files missing (non-fatal)"
+          echo "Checking that NO adaptive icon remains..."
+          if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive icon still present!"; else echo "OK: no adaptive icon (simple legacy icon active)"; fi
+          echo "Simple legacy + notification + splash icons installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -202,4 +198,3 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
-          
