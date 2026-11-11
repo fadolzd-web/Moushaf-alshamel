@@ -21,27 +21,78 @@ jobs:
           if [ -d "WWW" ]; then mv WWW www; fi
           mkdir -p www
           if [ -f "index.html" ] && [ ! -f "www/index.html" ]; then cp index.html www/index.html; fi
-          echo '{"appId":"com.mushaf.luxury","appName":"مصحفي","webDir":"www","plugins":{"LocalNotifications":{"smallIcon":"ic_launcher","iconColor":"#1A3C2A"},"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
+          echo '{"appId":"com.mushaf.luxury","appName":"مصحفي","webDir":"www","plugins":{"LocalNotifications":{"smallIcon":"ic_stat_notification","iconColor":"#1A3C2A"},"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
           ls www/
       - run: npm install
       - run: npx cap add android || true
       - run: npx cap sync android
-      - name: FIX ICON - Use your ic_launcher.png
+      - name: FIX ICON - Professional adaptive icon + notification icon
         run: |
-          if [ -f "ic_launcher.png" ]; then
-            echo "Installing custom icon..."
-            rm -rf android/app/src/main/res/mipmap-anydpi-v26
+          IMG_CONVERT="convert"
+          command -v magick >/dev/null 2>&1 && IMG_CONVERT="magick"
+          ICON_SRC=""
+          if [ -f "ic_launcher.webp" ]; then ICON_SRC="ic_launcher.webp"; elif [ -f "ic_launcher.png" ]; then ICON_SRC="ic_launcher.png"; fi
+          if [ -n "$ICON_SRC" ]; then
+            echo "Installing launcher icon from $ICON_SRC..."
+            EXT="${ICON_SRC##*.}"
             for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
               if [ -d "android/app/src/main/res/mipmap-$size" ]; then
-                cp ic_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher.png
-                cp ic_launcher.png android/app/src/main/res/mipmap-$size/ic_launcher_round.png
+                cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher.$EXT
+                cp "$ICON_SRC" android/app/src/main/res/mipmap-$size/ic_launcher_round.$EXT
                 echo " -> mipmap-$size done"
               fi
             done
-            ls android/app/src/main/res/mipmap-xxxhdpi/
+            mkdir -p android/app/src/main/res/drawable-xxxhdpi
+            echo "Creating adaptive foreground (safe-zone, design at 66%)..."
+            $IMG_CONVERT "$ICON_SRC" -resize 66% -background "#1A3C2A" -gravity center -extent 1024x1024 android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png
+            echo "Foreground installed"
           else
-            echo "No ic_launcher.png in root, using default"
+            echo "No ic_launcher.webp or ic_launcher.png in root, using default"
           fi
+          mkdir -p android/app/src/main/res/mipmap-anydpi-v26
+          cat > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/ic_launcher_background"/>
+              <foreground android:drawable="@drawable/ic_launcher_foreground"/>
+          </adaptive-icon>
+          EOF
+          cp android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
+          cat > android/app/src/main/res/values/ic_launcher_background.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#1A3C2A</color>
+          </resources>
+          EOF
+          mkdir -p android/app/src/main/res/drawable
+          if [ -f "ic_stat_notification.png" ]; then
+            echo "Installing notification icon PNG..."
+            mkdir -p android/app/src/main/res/drawable-xxxhdpi
+            cp ic_stat_notification.png android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png
+            rm -f android/app/src/main/res/drawable/ic_stat_notification.xml
+            echo "Notification PNG installed"
+          elif [ -f "ic_stat_notification_source.webp" ] || [ -f "ic_stat_notification_source.png" ]; then
+            SRC=""
+            if [ -f "ic_stat_notification_source.webp" ]; then SRC="ic_stat_notification_source.webp"; else SRC="ic_stat_notification_source.png"; fi
+            echo "Converting notification source ($SRC) to transparent PNG..."
+            mkdir -p android/app/src/main/res/drawable-xxxhdpi
+            $IMG_CONVERT "$SRC" -fuzz 12% -transparent "#FF00FF" android/app/src/main/res/drawable-xxxhdpi/ic_stat_notification.png
+            rm -f android/app/src/main/res/drawable/ic_stat_notification.xml
+            echo "Notification PNG (converted) installed"
+          else
+            cat > android/app/src/main/res/drawable/ic_stat_notification.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M18,2L6,2c-1.1,0 -2,0.9 -2,2v16c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4c0,-1.1 -0.9,-2 -2,-2zM6,4h5v8l-2.5,-1.5L6,12V4z"/>
+          </vector>
+          EOF
+            echo "Notification vector installed"
+          fi
+          echo "Adaptive + notification icons installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -97,4 +148,3 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
-          
