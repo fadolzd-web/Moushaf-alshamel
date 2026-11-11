@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Simple legacy icon + notification + adaptive splash icon (no distortion)
+      - name: FIX ICON - Simple legacy icon + notification + adaptive splash icon in v26 folder (no distortion, builds clean)
         run: |
           echo "Removing adaptive icon - it broke icon display in file manager / installer / splash"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -45,7 +45,7 @@ jobs:
               echo " -> cleaned $d"
             fi
           done
-          for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi; do
+          for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi android/app/src/main/res/drawable-v26 android/app/src/main/res/drawable-anydpi-v26; do
             if [ -d "$d" ]; then
               rm -f "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp "$d"/splash_icon.png "$d"/splash_fg.png "$d"/splash_adaptive.xml
             fi
@@ -139,8 +139,8 @@ jobs:
           else
             echo "No converter/icon for splash, keeping template splash"
           fi
-          echo "=== FIX: Adaptive splash icon (system renders it without stretching) ==="
-          echo "Why: A plain bitmap as windowSplashScreenAnimatedIcon gets stretched by the system. An Adaptive Icon (background + foreground) is the format the system handles correctly, so no distortion."
+          echo "=== FIX: Adaptive splash icon in v26 folder (system renders it without stretching, and AAPT accepts it) ==="
+          echo "Why v20 failed: <adaptive-icon> in plain drawable/ requires SDK 26. The fix is to put it in drawable-anydpi-v26/ (the standard folder for adaptive icons), so AAPT knows it is only for API 26+."
           FG_OK=false
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
             echo "Creating splash foreground: trimming empty padding so the dome fills the frame (BIG)..."
@@ -160,14 +160,15 @@ jobs:
             echo "No converter/icon for splash foreground"
           fi
           if [ "$FG_OK" = true ]; then
-            cat > android/app/src/main/res/drawable/splash_adaptive.xml <<'EOF'
+            mkdir -p android/app/src/main/res/drawable-anydpi-v26
+            cat > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@android:color/transparent" />
               <foreground android:drawable="@drawable/splash_fg" />
           </adaptive-icon>
           EOF
-            echo "Splash adaptive icon created (transparent background + trimmed dome foreground)"
+            echo "Splash adaptive icon created in drawable-anydpi-v26/ (transparent background + trimmed dome foreground)"
           else
             echo "Skipping adaptive icon (no foreground available)"
           fi
@@ -205,7 +206,7 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_fg.png android/app/src/main/res/drawable/splash_adaptive.xml || echo "VERIFY: some icon files missing (non-fatal)"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_fg.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking that NO adaptive launcher icon and NO transparent icon remain..."
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
           if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent icon still present!"; else echo "OK: no transparent icon (real adaptive splash icon active)"; fi
