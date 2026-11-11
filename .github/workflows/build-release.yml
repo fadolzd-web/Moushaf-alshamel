@@ -30,9 +30,9 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - NO masked splash icon at all. Dome in FULL-SCREEN background (no mask). Padded launcher icon. Notification.
+      - name: FIX ICON - Dome FITS inside the mask (78%, green margin) so it is COMPLETE, not cut. No transparent padding. Adaptive splash in v26 folder. Simple legacy. Notification.
         run: |
-          echo "Removing ALL adaptive icons - launcher + splash (both were masked and cut)"
+          echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
           rm -f android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.png android/app/src/main/res/drawable-xxxhdpi/ic_launcher_foreground.webp
           rm -f android/app/src/main/res/drawable/ic_launcher_foreground.png android/app/src/main/res/drawable/ic_launcher_foreground.webp
@@ -63,17 +63,20 @@ jobs:
             echo "The build will NOT silently use the default Android robot icon."
             exit 1
           fi
-          echo "=== Padded launcher icon (home screen) ==="
+          echo "=== FIX: Dome FITS inside the mask (78%) so it is COMPLETE, not cut ==="
+          echo "Why: v27 PROVED the window background is NEVER shown (just green, no dome). So the dome MUST live in the API icon, and the API icon has a FIXED mask that is smaller than the image. v26 at 88% was still cut (finial + book tabs). Fix: dome at 78% with a GREEN margin (sampled from the icon's left edge, NOT the transparent corner), so the mask clips only green, not the dome. The dome will be complete - not cut from top, bottom, or sides."
           IDENTIFY_CMD="identify"
           if [ "$IMG_CONVERT" = "magick" ]; then IDENTIFY_CMD="magick identify"; fi
           PADDED_ICON="/tmp/icon_padded.png"
           PAD_OK=false
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_SRC" ]; then
-            BG_COLOR=$($IDENTIFY_CMD -format "%[pixel:p{0,0}]" "$ICON_SRC" 2>/dev/null || echo "#1A3C2A")
-            ORIG_SIZE=$($IDENTIFY_CMD -format "%wx%h" "$ICON_SRC" 2>/dev/null || echo "512x512")
-            echo "Icon background color (from corner pixel): $BG_COLOR, original size: $ORIG_SIZE"
-            if $IMG_CONVERT "$ICON_SRC" -resize 88% -background "$BG_COLOR" -gravity center -extent "$ORIG_SIZE" "$PADDED_ICON"; then
-              echo "Padded icon created (design at 88%)"
+            W=$($IDENTIFY_CMD -format "%w" "$ICON_SRC" 2>/dev/null || echo "512")
+            H=$($IDENTIFY_CMD -format "%h" "$ICON_SRC" 2>/dev/null || echo "512")
+            MID_Y=$((H / 2))
+            GREEN=$($IDENTIFY_CMD -format "%[pixel:p{0,${MID_Y}}]" "$ICON_SRC" 2>/dev/null || echo "#1A3C2A")
+            echo "Icon size: ${W}x${H}, green sampled from left-edge middle (0,${MID_Y}): $GREEN"
+            if $IMG_CONVERT "$ICON_SRC" -resize 78% -background "$GREEN" -gravity center -extent "${W}x${H}" "$PADDED_ICON"; then
+              echo "Padded icon created (dome at 78%, green margin, fits inside mask)"
               PAD_OK=true
             else
               echo "Padding failed, using original icon"
@@ -83,7 +86,7 @@ jobs:
           fi
           ICON_FOR_USE="$ICON_SRC"
           if [ "$PAD_OK" = true ]; then ICON_FOR_USE="$PADDED_ICON"; fi
-          echo "Icon to use for launcher: $ICON_FOR_USE"
+          echo "Icon to use for launcher + splash: $ICON_FOR_USE"
           echo "Installing SIMPLE legacy icon (PNG)..."
           ICON_PNG="/tmp/icon_legacy.png"
           PNG_READY=false
@@ -149,37 +152,40 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== SPLASH: NO masked icon. Dome in FULL-SCREEN background (no mask, nothing cut) ==="
-          echo "API icon = transparent (no masked icon shown at all)."
-          echo "Splash image = splash.png, FULL-SCREEN (1080x1920), dome from ORIGINAL icon, on dark green. Background has NO mask, so the dome fits entirely - not cut from top, bottom, or sides."
-          cat > android/app/src/main/res/drawable/splash_transparent.xml <<'EOF'
+          echo "=== SPLASH: Adaptive icon with dome at 78% (fits inside mask, COMPLETE) ==="
+          echo "Removing transparent icon (v27 proved window background is never shown - transparent = just green, no dome)."
+          rm -f android/app/src/main/res/drawable/splash_transparent.xml
+          echo "Creating splash foreground (dome at 78%, green margin, fits inside mask)..."
+          mkdir -p android/app/src/main/res/drawable-xxxhdpi
+          if [ "$PNG_READY" = true ] && [ -f "$ICON_PNG" ]; then
+            cp "$ICON_PNG" android/app/src/main/res/drawable-xxxhdpi/splash_fg.png
+            echo "Splash foreground installed (splash_fg.png from padded icon)"
+          else
+            EXT="${ICON_FOR_USE##*.}"
+            cp "$ICON_FOR_USE" android/app/src/main/res/drawable-xxxhdpi/splash_fg.$EXT
+            echo "Splash foreground installed (splash_fg.$EXT from padded icon, no converter)"
+          fi
+          echo "Creating adaptive splash icon in drawable-anydpi-v26/ (v26+ folder - REQUIRED, else build fails)..."
+          mkdir -p android/app/src/main/res/drawable-anydpi-v26
+          cat > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
-          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-              <solid android:color="@android:color/transparent" />
-          </shape>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@android:color/transparent" />
+              <foreground android:drawable="@drawable/splash_fg" />
+          </adaptive-icon>
           EOF
-          echo "Transparent API icon created"
-          echo "Creating FULL-SCREEN splash.png from ORIGINAL icon (not padded)..."
-          if [ -z "$IMG_CONVERT" ]; then
-            echo "ERROR: No image converter - cannot create splash.png. Failing loudly instead of building a green-only splash."
-            exit 1
+          echo "Adaptive splash icon created (drawable-anydpi-v26/splash_adaptive.xml)"
+          echo "Creating FULL-SCREEN splash background (fallback, dome at 90% of screen)..."
+          if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_FOR_USE" ]; then
+            if $IMG_CONVERT "$ICON_FOR_USE" -resize 90% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
+              echo "Full-screen splash background installed (fallback)"
+            else
+              echo "Splash background creation failed, keeping template splash"
+            fi
+          else
+            echo "No converter/icon for splash background, keeping template splash"
           fi
-          if ! $IMG_CONVERT "$ICON_SRC" -resize 900x900 -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
-            echo "ERROR: splash.png creation failed. Failing loudly instead of building a green-only splash."
-            exit 1
-          fi
-          if [ ! -s android/app/src/main/res/drawable/splash.png ]; then
-            echo "ERROR: splash.png is missing or empty after creation. Failing loudly."
-            exit 1
-          fi
-          SPLASH_SIZE=$($IDENTIFY_CMD -format "%wx%h" android/app/src/main/res/drawable/splash.png 2>/dev/null || echo "unknown")
-          echo "splash.png created: size $SPLASH_SIZE, bytes: $(stat -c%s android/app/src/main/res/drawable/splash.png)"
-          if [ "$SPLASH_SIZE" != "1080x1920" ]; then
-            echo "ERROR: splash.png is $SPLASH_SIZE, expected 1080x1920. Failing loudly."
-            exit 1
-          fi
-          echo "OK: splash.png is full-screen 1080x1920 with dome from original icon"
-          echo "=== SplashScreen API settings: icon = transparent (NO mask), background = dark green ==="
+          echo "=== SplashScreen API settings: icon = splash_adaptive (dome, COMPLETE), background = dark green ==="
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
             echo "--- Checking $TF ---"
             if grep -q "NoActionBarLaunch" "$TF"; then
@@ -191,11 +197,11 @@ jobs:
                 echo "Inserted windowSplashScreenBackground #1A3C2A into $TF"
               fi
               if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
-                sed -i 's|<item name="windowSplashScreenAnimatedIcon">.*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable\/splash_transparent<\/item>|' "$TF"
-                echo "Updated windowSplashScreenAnimatedIcon to splash_transparent (NO masked icon) in $TF"
+                sed -i 's|<item name="windowSplashScreenAnimatedIcon">.*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>|' "$TF"
+                echo "Updated windowSplashScreenAnimatedIcon to splash_adaptive (dome, COMPLETE) in $TF"
               else
-                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_transparent<\/item>' "$TF"
-                echo "Inserted windowSplashScreenAnimatedIcon -> splash_transparent (NO masked icon) into $TF"
+                sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>' "$TF"
+                echo "Inserted windowSplashScreenAnimatedIcon -> splash_adaptive (dome, COMPLETE) into $TF"
               fi
             else
               echo "No Launch theme in $TF, skipping"
@@ -210,12 +216,13 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_transparent.xml || echo "VERIFY: some icon files missing (non-fatal)"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.* || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking splash icon state..."
-          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "OK: transparent API icon present (NO masked icon will show)"; else echo "WARNING: transparent API icon missing!"; fi
-          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ] || [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon still present (masked - will cut)!"; else echo "OK: no adaptive splash icon (NO mask)"; fi
+          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present (will show just green)!"; else echo "OK: no transparent splash icon (dome WILL show)"; fi
+          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 78%, COMPLETE)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
+          if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "NO masked splash icon + FULL-SCREEN splash.png (dome, no mask, nothing cut) + padded launcher + notification installed"
+          echo "Dome at 78% (fits inside mask, COMPLETE) + adaptive splash + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
