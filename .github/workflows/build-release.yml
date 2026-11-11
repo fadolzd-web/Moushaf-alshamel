@@ -30,7 +30,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick || echo "ImageMagick install failed - icon step will use fallbacks"
           which convert || which magick || echo "No image converter available, fallbacks will be used"
-      - name: FIX ICON - Padded source icon (fits frame, no cutting) + padded adaptive splash icon (dome IS shown, NOT cut) + simple legacy + notification
+      - name: FIX ICON - Padded source icon (fits frame, no cutting) + padded adaptive splash icon in v26 folder (dome IS shown, NOT cut) + simple legacy + notification
         run: |
           echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -152,6 +152,7 @@ jobs:
           fi
           echo "=== FIX: Splash icon MUST show the dome (v24 made it transparent -> just green, no dome) ==="
           echo "Why v24 failed: The window background (splash.png) is NEVER shown - the app goes from the API splash straight to the UI. So the dome MUST live in the API icon itself. Fix: adaptive splash icon with the PADDED design (88%), so the mask clips only the padding, not the dome. The splash will show dark green + full dome."
+          echo "Why v25 failed to build: The adaptive icon was placed in drawable/ (applies to ALL SDK versions), but <adaptive-icon> requires SDK 26+. Fix: place it in drawable-anydpi-v26/ (v26+ only), where Android expects it."
           echo "Removing the transparent icon (it caused the green-only splash)..."
           rm -f android/app/src/main/res/drawable/splash_transparent.xml
           echo "Creating splash foreground (padded icon, design at 88% - fits in the mask, dome NOT cut)..."
@@ -164,15 +165,16 @@ jobs:
             cp "$ICON_FOR_USE" android/app/src/main/res/drawable-xxxhdpi/splash_fg.$EXT
             echo "Splash foreground installed (splash_fg.$EXT from padded icon, no converter)"
           fi
-          echo "Creating adaptive splash icon (foreground = padded icon, background = transparent)..."
-          cat > android/app/src/main/res/drawable/splash_adaptive.xml <<'EOF'
+          echo "Creating adaptive splash icon in drawable-anydpi-v26/ (v26+ folder - REQUIRED, else build fails)..."
+          mkdir -p android/app/src/main/res/drawable-anydpi-v26
+          cat > android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
           <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
               <background android:drawable="@android:color/transparent" />
               <foreground android:drawable="@drawable/splash_fg" />
           </adaptive-icon>
           EOF
-          echo "Adaptive splash icon created (splash_adaptive.xml)"
+          echo "Adaptive splash icon created (drawable-anydpi-v26/splash_adaptive.xml)"
           echo "Creating FULL-SCREEN splash background (fallback for android:background, dome at 90% of screen)..."
           if [ -n "$IMG_CONVERT" ] && [ -n "$ICON_FOR_USE" ]; then
             if $IMG_CONVERT "$ICON_FOR_USE" -resize 90% -background "#1A3C2A" -gravity center -extent 1080x1920 android/app/src/main/res/drawable/splash.png; then
@@ -214,12 +216,13 @@ jobs:
             echo "----- END $TF -----"
           done
           echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.* || echo "VERIFY: some icon files missing (non-fatal)"
+          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.* || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking splash icon state..."
           if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present!"; else echo "OK: no transparent splash icon (dome WILL show)"; fi
-          if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present (dome, padded, NOT cut)"; else echo "WARNING: adaptive splash icon missing!"; fi
+          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome, padded, NOT cut)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
+          if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build - must be in v26 folder only)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "Padded source icon + padded adaptive splash (dome shown, NOT cut) + simple legacy + notification installed"
+          echo "Padded source icon + padded adaptive splash in v26 folder (dome shown, NOT cut) + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
