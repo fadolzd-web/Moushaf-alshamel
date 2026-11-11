@@ -26,7 +26,7 @@ jobs:
       - run: npm install
       - run: npx cap add android || true
       - run: npx cap sync android
-      - name: FIX ICON - Icon AT MASK SIZE (60%, green margin). Dome COMPLETE, not cut. Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
+      - name: FIX ICON - ALL backgrounds = ICON green (one color, no light square). Dome size UNCHANGED (60% = good). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
         run: |
           echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
           rm -f android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -57,9 +57,8 @@ jobs:
             echo "The build will NOT silently use the default Android robot icon."
             exit 1
           fi
-          echo "=== FIX: Icon AT MASK SIZE (60%) so dome is COMPLETE, not cut ==="
-          echo "Why 60%: v29 at 78% was STILL cut (screenshot: finial + book bottom cut). The mask on this device is SMALLER than 78%. 60% sits INSIDE the mask with a green margin, so the mask clips only green, dome COMPLETE."
-          echo "Why FAIL loudly: If padding does not happen, the build STOPS. No more silently-unpadded APK."
+          echo "=== FIX: ALL backgrounds = ICON green (ONE color). Dome size UNCHANGED (60% = good) ==="
+          echo "Why: v31 dome fits (60% = good size, keep it). BUT the padding used the icon green (lighter) while the splash background was #1A3C2A (darker) - so a light-green square showed on dark green. Fix: EVERYTHING becomes the ICON green - padding, splash.png background, AND windowSplashScreenBackground. One color, no visible square. Dome stays 60%."
           python3 -c "import PIL; print('Pillow available:', PIL.__version__)" 2>/dev/null || { echo "Installing Pillow via pip..."; python3 -m pip install --quiet Pillow || { echo "ERROR: Pillow install failed - STOPPING BUILD (no unpadded fallback)"; exit 1; }; }
           python3 - "$ICON_SRC" <<'PYEOF'
           import sys
@@ -68,26 +67,32 @@ jobs:
           img = Image.open(icon_src).convert("RGBA")
           W, H = img.size
           green = img.getpixel((0, H // 2))
-          print(f"Icon size: {W}x{H}, green from left-edge middle (0,{H//2}): {green}")
-          # Icon AT MASK SIZE: dome at 60% centered on GREEN margin (same green as icon)
+          hex_green = "#%02X%02X%02X" % (green[0], green[1], green[2])
+          print(f"Icon size: {W}x{H}, ICON green from left-edge middle (0,{H//2}): {green} = {hex_green}")
+          with open("/tmp/icon_green.txt", "w") as f:
+              f.write(hex_green)
+          print(f"Icon green saved: /tmp/icon_green.txt = {hex_green} - ALL backgrounds will use this ONE color")
+          # Dome UNCHANGED at 60% (good size) centered on ICON green margin
           nw, nh = max(1, int(W * 0.60)), max(1, int(H * 0.60))
           small = img.resize((nw, nh), Image.LANCZOS)
           bg = Image.new("RGBA", (W, H), green)
           bg.paste(small, ((W - nw) // 2, (H - nh) // 2), small)
           bg.save("/tmp/icon_padded.png", "PNG")
-          print(f"Padded icon saved: /tmp/icon_padded.png (dome at 60% = MASK SIZE, green margin)")
-          # splash.png: padded icon at 900x900 centered on 1080x1920 dark green
-          dark = (0x1A, 0x3C, 0x2A, 255)
-          canvas = Image.new("RGBA", (1080, 1920), dark)
+          print(f"Padded icon saved: /tmp/icon_padded.png (dome at 60% UNCHANGED = good size, ICON green margin)")
+          # splash.png: padded icon at 900x900 centered on 1080x1920 ICON green (ONE color, no light square)
+          canvas = Image.new("RGBA", (1080, 1920), green)
           s = bg.resize((900, 900), Image.LANCZOS)
           canvas.paste(s, ((1080 - 900) // 2, (1920 - 900) // 2), s)
           canvas.convert("RGB").save("android/app/src/main/res/drawable/splash.png", "PNG")
-          print("splash.png saved: 1080x1920, dome 900x900 on #1A3C2A")
+          print(f"splash.png saved: 1080x1920, dome 900x900 on ICON green {hex_green} (ONE color)")
           PYEOF
           if [ ! -s /tmp/icon_padded.png ]; then echo "ERROR: padded icon was NOT created. STOPPING BUILD (no unpadded fallback)."; exit 1; fi
           if [ ! -s android/app/src/main/res/drawable/splash.png ]; then echo "ERROR: splash.png was NOT created. STOPPING BUILD."; exit 1; fi
-          echo "OK: padded icon (60% = MASK SIZE) + splash.png REALLY created (Python/Pillow)"
-          echo "Installing SIMPLE legacy icon (PNG, padded 60%)..."
+          if [ ! -s /tmp/icon_green.txt ]; then echo "ERROR: icon green was NOT saved. STOPPING BUILD."; exit 1; fi
+          ICON_GREEN=$(cat /tmp/icon_green.txt)
+          echo "ICON_GREEN for ALL backgrounds: $ICON_GREEN"
+          echo "OK: padded icon (60% UNCHANGED) + splash.png (ICON green) REALLY created (Python/Pillow)"
+          echo "Installing SIMPLE legacy icon (PNG, padded 60%, ICON green)..."
           for size in hdpi mdpi xhdpi xxhdpi xxxhdpi; do
             if [ -d "android/app/src/main/res/mipmap-$size" ]; then
               cp /tmp/icon_padded.png android/app/src/main/res/mipmap-$size/ic_launcher.png
@@ -144,7 +149,7 @@ jobs:
           EOF
             echo "Notification vector installed"
           fi
-          echo "=== SPLASH: Adaptive icon with dome at 60% (MASK SIZE, COMPLETE) ==="
+          echo "=== SPLASH: Adaptive icon with dome at 60% (UNCHANGED, good size), ALL backgrounds = ICON green ==="
           rm -f android/app/src/main/res/drawable/splash_transparent.xml
           echo "Installing splash foreground in ALL drawable density folders (so system finds it whatever the device density)..."
           for d in drawable drawable-hdpi drawable-mdpi drawable-xhdpi drawable-xxhdpi drawable-xxxhdpi; do
@@ -161,23 +166,23 @@ jobs:
           </adaptive-icon>
           EOF
           echo "Adaptive splash icon created (drawable-anydpi-v26/splash_adaptive.xml)"
-          echo "=== SplashScreen API settings: icon = splash_adaptive (dome, COMPLETE), background = dark green ==="
+          echo "=== SplashScreen API settings: icon = splash_adaptive (dome 60%), background = ICON green $ICON_GREEN (ONE color) ==="
           for TF in $(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null); do
             echo "--- Checking $TF ---"
             if grep -q "NoActionBarLaunch" "$TF"; then
               if grep -q "windowSplashScreenBackground" "$TF"; then
-                sed -i 's|<item name="windowSplashScreenBackground">.*</item>|<item name="windowSplashScreenBackground">#1A3C2A</item>|' "$TF"
-                echo "Updated windowSplashScreenBackground to #1A3C2A in $TF"
+                sed -i "s|<item name=\"windowSplashScreenBackground\">.*</item>|<item name=\"windowSplashScreenBackground\">$ICON_GREEN</item>|" "$TF"
+                echo "Updated windowSplashScreenBackground to ICON green $ICON_GREEN in $TF"
               else
-                sed -i '/android:background.*@drawable\/splash/a\    <item name="windowSplashScreenBackground">#1A3C2A<\/item>' "$TF"
-                echo "Inserted windowSplashScreenBackground #1A3C2A into $TF"
+                sed -i "/android:background.*@drawable\\/splash/a\\    <item name=\"windowSplashScreenBackground\">$ICON_GREEN</item>" "$TF"
+                echo "Inserted windowSplashScreenBackground ICON green $ICON_GREEN into $TF"
               fi
               if grep -q "windowSplashScreenAnimatedIcon" "$TF"; then
                 sed -i 's|<item name="windowSplashScreenAnimatedIcon">.*</item>|<item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>|' "$TF"
-                echo "Updated windowSplashScreenAnimatedIcon to splash_adaptive (dome, COMPLETE) in $TF"
+                echo "Updated windowSplashScreenAnimatedIcon to splash_adaptive (dome 60%) in $TF"
               else
                 sed -i '/windowSplashScreenBackground/a\    <item name="windowSplashScreenAnimatedIcon">@drawable\/splash_adaptive<\/item>' "$TF"
-                echo "Inserted windowSplashScreenAnimatedIcon -> splash_adaptive (dome, COMPLETE) into $TF"
+                echo "Inserted windowSplashScreenAnimatedIcon -> splash_adaptive (dome 60%) into $TF"
               fi
             else
               echo "No Launch theme in $TF, skipping"
@@ -195,10 +200,10 @@ jobs:
           ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.png || echo "VERIFY: some icon files missing (non-fatal)"
           echo "Checking splash icon state..."
           if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present (will show just green)!"; else echo "OK: no transparent splash icon (dome WILL show)"; fi
-          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 60% = MASK SIZE, COMPLETE)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
+          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 60% UNCHANGED, ALL backgrounds ICON green $ICON_GREEN)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
           if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
           if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "Dome at 60% (MASK SIZE, COMPLETE, via Pillow - REALLY created, build FAILS if not) + adaptive splash (all densities) + simple legacy + notification installed"
+          echo "Dome at 60% UNCHANGED (good size) + ALL backgrounds = ICON green $ICON_GREEN (ONE color, no light square) + adaptive splash (all densities) + simple legacy + notification installed"
       - name: Decode Keystore
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -254,4 +259,3 @@ jobs:
         with:
           name: APK-موقع-نهائي
           path: android/app/build/outputs/apk/release/*.apk
-          
