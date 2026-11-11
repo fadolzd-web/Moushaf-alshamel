@@ -10727,8 +10727,8 @@ document.addEventListener('click', ()=>{
       html+='<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:var(--g-hifz-header-bg);border:1px solid var(--g-hifz-border);border-radius:16px;color:var(--g-hifz-header-text);">';
       html+='<div style="width:38px;height:38px;border-radius:10px;background:'+g.border+'26;border:1px solid '+g.border+'40;display:flex;align-items:center;justify-content:center;font-size:20px">🧠</div>';
       html+='<div style="flex:1"><div style="font-size:15px;font-weight:800;color:var(--g-hifz-header-text);">الحفظ الذكي</div></div>';
-      html+='<button id="hifz-export-btn" title="تصدير" style="width:34px;height:34px;border-radius:10px;background:var(--g-hifz-tab-active-bg);color:var(--g-hifz-tab-active-text);border:none;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;">📤</button>';
-      html+='<button id="hifz-import-btn" title="استيراد" style="width:34px;height:34px;border-radius:10px;background:var(--g-hifz-tab-idle-bg);border:1px solid var(--g-hifz-border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;">📥</button>';
+      html+='<button id="hifz-export-btn" title="تصدير" style="width:34px;height:34px;border-radius:10px;background:var(--g-hifz-tab-idle-bg);color:var(--g-hifz-tab-idle-text);border:1px solid var(--g-hifz-border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;">📤</button>';
+      html+='<button id="hifz-import-btn" title="استيراد" style="width:34px;height:34px;border-radius:10px;background:var(--g-hifz-tab-idle-bg);color:var(--g-hifz-tab-idle-text);border:1px solid var(--g-hifz-border);display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer;">📥</button>';
       html+='<input type="file" id="hifz-import-file" accept=".json" style="display:none;" />';
       html+='</div>';
       html+='<div style="background:'+g.card+'; border:1px solid '+g.border+'33; border-radius:16px; padding:14px; color:'+tc+'; box-shadow:0 2px 8px rgba(0,0,0,0.05);">';
@@ -13839,7 +13839,7 @@ function getSingleAyahText(page,num,global_id,quran_ref,btn){
       }catch(e){}
       return '';
     }
-function toast(m){ var t=document.getElementById('v6-toast'); if(!t){ t=document.createElement('div'); t.id='v6-toast'; t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--g-border, #D4AF37);color:var(--g-accent-text, #0F3D2E);padding:12px 20px;border-radius:24px;z-index:999999;font-size:13px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center'; document.body.appendChild(t);} t.textContent=m; t.style.opacity='1'; clearTimeout(t._tm); t._tm=setTimeout(function(){t.style.opacity='0';},2500); }
+function toast(m){ var t=document.getElementById('v6-toast'); if(!t){ t=document.createElement('div'); t.id='v6-toast'; t.setAttribute('dir','rtl'); t.setAttribute('lang','ar'); t.style.cssText='position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:var(--g-border, #D4AF37);color:var(--g-accent-text, #0F3D2E);padding:12px 20px;border-radius:24px;z-index:999999;font-size:13px;opacity:0;transition:.3s;pointer-events:none;max-width:90vw;text-align:center;direction:rtl;unicode-bidi:embed'; document.body.appendChild(t);} t.setAttribute('dir','rtl'); t.setAttribute('lang','ar'); t.style.direction='rtl'; t.textContent=m; t.style.opacity='1'; clearTimeout(t._tm); t._tm=setTimeout(function(){t.style.opacity='0';},2500); }
 
 function refreshMarks(){
   try{
@@ -17043,24 +17043,46 @@ function printHtmlNative(htmlContent, fallbackFileName){
 }
 </script>
 <script id="cap-back-button">
-/* زر الرجوع: ضغطة أولى ← توست «اضغط مرةً أخرى للخروج». ضغطة ثانية خلال ثانيتين ← خروج. */
+/* زر الرجوع — عام، يعمل في Capacitor وغلاف WebView والمتصفح.
+   ضغطة أولى: توست عربي «اضغط مرةً أخرى للخروج». ضغطة ثانية خلال ثانيتين: خروج.
+   السبب السابق: كان يعتمد فقط على Capacitor App، وهي إضافة غير مثبّتة في package.json،
+   فكان capPlugin('App') يعيد null ولا يُسجَّل أي مستمع، فيبقى زر الرجوع على سلوك النظام: إغلاق من أول ضغطة.
+   الآن: إن وُجدت إضافة App نستعمل مستمع Capacitor فقط. وإن لم توجد نستعمل حارس history + popstate.
+   لا مستمعان معاً، حتى لا يُنفَّذ التنبيه مرتين. */
 (function(){
   var lastBackPress = 0;
-  function onBackButton(){
-    try{
-      var now = Date.now();
-      if(now - lastBackPress < 2000){
-        var app = capPlugin('App');
-        if(app && app.exitApp){ app.exitApp(); }
-        return;
-      }
-      lastBackPress = now;
-      if(window.toast) window.toast('اضغط مرةً أخرى للخروج');
-    }catch(e){}
-  }
+  function showExitToast(){ try{ if(window.toast) window.toast('اضغط مرةً أخرى للخروج'); }catch(e){} }
+  function isSecondPress(){ var now = Date.now(); if(now - lastBackPress < 2000) return true; lastBackPress = now; return false; }
+  function exitViaApp(){ try{ var app = capPlugin('App'); if(app && app.exitApp){ app.exitApp(); return true; } }catch(e){} return false; }
+  /* مسار Capacitor: إضافة App موجودة */
   try{
     var app = capPlugin('App');
-    if(app && app.addListener){ app.addListener('backButton', onBackButton); }
+    if(app && app.addListener){
+      app.addListener('backButton', function(ev){
+        try{
+          /* إذا كان WebView يستطيع الرجوع في السجل، نرجع فيه ولا نخرج. */
+          if(ev && ev.canGoBack){ try{ window.history.back(); }catch(e){} return; }
+          if(isSecondPress()){ if(!exitViaApp()){ try{ window.history.back(); }catch(e){} } return; }
+          showExitToast();
+        }catch(e){}
+      });
+      return;
+    }
+  }catch(e){}
+  /* مسار WebView / المتصفح: لا توجد إضافة App. حارس history واحد فقط. */
+  try{
+    var guardOn = false;
+    function pushGuard(){ try{ window.history.pushState({mushafBackGuard:1}, '', window.location.href); guardOn = true; }catch(e){} }
+    pushGuard();
+    window.addEventListener('popstate', function(){
+      try{
+        if(!guardOn) return;
+        guardOn = false;
+        if(isSecondPress()){ return; /* لا نعيد دفع الحارس، فيُكمل الرجوع ويُغلَق التطبيق */ }
+        showExitToast();
+        setTimeout(pushGuard, 0);
+      }catch(e){}
+    });
   }catch(e){}
 })();
 </script>
