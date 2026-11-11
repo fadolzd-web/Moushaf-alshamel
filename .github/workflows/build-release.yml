@@ -32,6 +32,18 @@ jobs:
           which convert || which magick || echo "No image converter available, fallbacks will be used"
       - name: FIX ICON - Professional adaptive icon + notification icon
         run: |
+          echo "Cleaning old launcher icons (all formats) to prevent Duplicate resources..."
+          for d in android/app/src/main/res/mipmap-hdpi android/app/src/main/res/mipmap-mdpi android/app/src/main/res/mipmap-xhdpi android/app/src/main/res/mipmap-xxhdpi android/app/src/main/res/mipmap-xxxhdpi android/app/src/main/res/mipmap-anydpi-v26; do
+            if [ -d "$d" ]; then
+              rm -f "$d"/ic_launcher.png "$d"/ic_launcher.webp "$d"/ic_launcher_round.png "$d"/ic_launcher_round.webp
+              echo " -> cleaned $d"
+            fi
+          done
+          for d in android/app/src/main/res/drawable android/app/src/main/res/drawable-xxxhdpi android/app/src/main/res/drawable-hdpi android/app/src/main/res/drawable-mdpi android/app/src/main/res/drawable-xhdpi android/app/src/main/res/drawable-xxhdpi; do
+            if [ -d "$d" ]; then
+              rm -f "$d"/ic_launcher_foreground.png "$d"/ic_launcher_foreground.webp "$d"/ic_stat_notification.png "$d"/ic_stat_notification.webp
+            fi
+          done
           IMG_CONVERT=""
           if command -v convert >/dev/null 2>&1; then IMG_CONVERT="convert";
           elif command -v magick >/dev/null 2>&1; then IMG_CONVERT="magick"; fi
