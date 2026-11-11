@@ -67,6 +67,45 @@ jobs:
           echo "AGP version (for compileSdk 36 support check):"
           grep -rn "com.android.tools.build:gradle" android/build.gradle 2>/dev/null || echo " (AGP line not found)"
           echo "OK: minSdk 26 + targetSdk 36 + compileSdk 36 (Google Play accepts)"
+      - name: FIX VERSION CODE - Google Play rejects versionCode 1 (already used). Use GitHub run number for unique, increasing versionCode.
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          echo "=== FIX: versionCode 1 -> RUN_NUMBER (GitHub run number, unique + increasing, Play accepts) ==="
+          echo "Run number: $RUN_NUMBER"
+          python3 - <<'PYEOF'
+          import re, os
+          run_number = int(os.environ.get("RUN_NUMBER", "2"))
+          version_code = max(run_number, 2)
+          version_name = f"1.0.{version_code}"
+          print(f"Run number: {run_number}, versionCode: {version_code}, versionName: {version_name}")
+          for tf in ["android/app/build.gradle"]:
+              try:
+                  with open(tf, encoding="utf-8") as f:
+                      content = f.read()
+              except FileNotFoundError:
+                  print(f"Skip (not found): {tf}")
+                  continue
+              orig = content
+              # versionCode -> run_number (handles "versionCode 1" and "versionCode = 1")
+              content = re.sub(r'versionCode\s*=\s*\d+', f'versionCode = {version_code}', content)
+              content = re.sub(r'versionCode\s+\d+', f'versionCode {version_code}', content)
+              # versionName -> 1.0.<run_number> (handles double and single quotes, with or without =)
+              content = re.sub(r'versionName\s*=\s*"[^"]+"', f'versionName = "{version_name}"', content)
+              content = re.sub(r"versionName\s*=\s*'[^']+'", f"versionName = '{version_name}'", content)
+              content = re.sub(r'versionName\s+"[^"]+"', f'versionName "{version_name}"', content)
+              content = re.sub(r"versionName\s+'[^']+'", f"versionName '{version_name}'", content)
+              if content != orig:
+                  with open(tf, "w", encoding="utf-8") as f:
+                      f.write(content)
+                  print(f"Updated versionCode/versionName: {tf}")
+              else:
+                  print(f"No version change: {tf} (check format - versionCode may be set via a variable)")
+          print("VersionCode fix done")
+          PYEOF
+          echo "After:"
+          grep -rn "versionCode\|versionName" android/app/build.gradle 2>/dev/null || echo " (version lines not found - check build.gradle format)"
+          echo "OK: versionCode = GitHub run number (unique, increasing, Play accepts)"
       - name: FIX ICON - Launcher BIGGER (85%, fills square like other icons, dome INSIDE borders). Splash UNCHANGED (60%, good). ALL backgrounds = ICON green (one color, ALL themes via Python). Python/Pillow, FAILS build if padding does not happen. Adaptive splash in v26 folder. Simple legacy. Notification.
         run: |
           echo "Removing adaptive LAUNCHER icon - it broke icon display in file manager / installer"
@@ -247,98 +286,4 @@ jobs:
                       # Fallback: any style with Launch in the name
                       new_content = re.sub(r'<style[^>]*Launch[^>]*>.*?</style>', insert_launch, content, flags=re.DOTALL)
                   content = new_content
-                  if "windowSplashScreenBackground" not in content:
-                      print(f"WARNING: Could not find a Launch theme in {tf} to insert background into - leaving as is")
-              # If background exists but icon still missing, insert just the icon into Launch theme
-              elif "windowSplashScreenAnimatedIcon" not in content:
-                  print(f"AnimatedIcon missing in {tf} - inserting into Launch theme...")
-                  def insert_icon(m):
-                      block = m.group(0)
-                      item = '\n    <item name="windowSplashScreenAnimatedIcon">@drawable/splash_adaptive</item>'
-                      if "android:background" in block:
-                          block = re.sub(r'(<item name="android:background">.*?</item>)', r'\1' + item, block, count=1)
-                      else:
-                          block = re.sub(r'(<style[^>]*>)', r'\1' + item, block, count=1)
-                      return block
-                  content = re.sub(r'<style[^>]*NoActionBarLaunch[^>]*>.*?</style>', insert_icon, content, flags=re.DOTALL)
-              if content != orig:
-                  with open(tf, "w", encoding="utf-8") as f:
-                      f.write(content)
-                  print(f"Updated theme: {tf}")
-              else:
-                  print(f"No change needed: {tf}")
-          print("Theme update done (Python, no fragile sed)")
-          PYEOF
-          echo "=== PRINTING THEME FILES (verify the fix landed - ALL windowSplashScreenBackground must be ICON green) ==="
-          THEME_FILES=$(find android/app/src/main/res -name "themes.xml" -o -name "styles.xml" 2>/dev/null)
-          echo "Theme files found: $THEME_FILES"
-          for TF in $THEME_FILES; do
-            echo "----- START $TF -----"
-            cat "$TF"
-            echo "----- END $TF -----"
-          done
-          echo "=== VERIFY: windowSplashScreenBackground values (MUST ALL be $ICON_GREEN) ==="
-          grep -rn "windowSplashScreenBackground" android/app/src/main/res/ 2>/dev/null || echo "WARNING: No windowSplashScreenBackground found in any theme file!"
-          echo "=== VERIFY ICONS ==="
-          ls -lh android/app/src/main/res/mipmap-*/ic_launcher.* android/app/src/main/res/drawable/splash.png android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml android/app/src/main/res/drawable-xxxhdpi/splash_fg.png || echo "VERIFY: some icon files missing (non-fatal)"
-          echo "Checking splash icon state..."
-          if [ -f "android/app/src/main/res/drawable/splash_transparent.xml" ]; then echo "WARNING: transparent splash icon still present (will show just green)!"; else echo "OK: no transparent splash icon (dome WILL show)"; fi
-          if [ -f "android/app/src/main/res/drawable-anydpi-v26/splash_adaptive.xml" ]; then echo "OK: adaptive splash icon present in v26 folder (dome at 60% UNCHANGED, ALL backgrounds ICON green $ICON_GREEN)"; else echo "WARNING: adaptive splash icon missing from v26 folder!"; fi
-          if [ -f "android/app/src/main/res/drawable/splash_adaptive.xml" ]; then echo "WARNING: adaptive splash icon in plain drawable/ (will FAIL build)!"; else echo "OK: no adaptive icon in plain drawable/ (build will NOT fail)"; fi
-          if [ -f "android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml" ]; then echo "WARNING: adaptive launcher icon still present!"; else echo "OK: no adaptive launcher icon (simple legacy icon active)"; fi
-          echo "Launcher 85% BIGGER (fills square, dome INSIDE borders) + Splash 60% UNCHANGED (good size) + ALL backgrounds = ICON green $ICON_GREEN (ONE color, ALL themes via Python) + minSdk 26 + targetSdk 36 + compileSdk 36 + adaptive splash (all densities) + simple legacy + notification installed"
-      - name: Decode Keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-        run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then echo "$KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks; fi
-      - name: Create key.properties
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          if [ -n "$STORE_PASSWORD" ]; then echo "storeFile=release-key.jks" > android/key.properties; echo "storePassword=$STORE_PASSWORD" >> android/key.properties; echo "keyAlias=$KEY_ALIAS" >> android/key.properties; echo "keyPassword=$KEY_PASSWORD" >> android/key.properties; fi
-      - name: Check signing secrets - fail loudly if missing
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          missing=""
-          [ -z "$KEYSTORE_BASE64" ] && missing="$missing KEYSTORE_BASE64"
-          [ -z "$STORE_PASSWORD" ] && missing="$missing STORE_PASSWORD"
-          [ -z "$KEY_ALIAS" ] && missing="$missing KEY_ALIAS"
-          [ -z "$KEY_PASSWORD" ] && missing="$missing KEY_PASSWORD"
-          if [ -n "$missing" ]; then echo "MISSING SECRETS:$missing - add them in Settings > Secrets and variables > Actions > Repository secrets"; exit 1; fi
-          echo "All 4 signing secrets present"
-      - run: chmod +x android/gradlew
-      - name: Build AAB + APK Release
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          cd android
-          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-      - name: List build outputs
-        run: |
-          ls -lh android/app/build/outputs/bundle/release/
-          ls -lh android/app/build/outputs/apk/release/
-      - name: Verify APK signature (apksigner)
-        run: |
-          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | head -n 1)
-          echo "apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: AAB-للبلاي-ستور
-          path: android/app/build/outputs/bundle/release/app-release.aab
-      - name: Upload APK Release
-        uses: actions/upload-artifact@v4
-        with:
-          name: APK-موقع-نهائي
-          path: android/app/build/outputs/apk/release/*.apk
+                  if "windowSplashS
