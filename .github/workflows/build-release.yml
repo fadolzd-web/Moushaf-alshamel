@@ -173,6 +173,32 @@ jobs:
           cd android
           ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
           ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+      - name: Verify custom icon INSIDE the APK (fail loudly if robot)
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          rm -rf /tmp/apkcheck && mkdir -p /tmp/apkcheck
+          unzip -o -q "$APK" -d /tmp/apkcheck
+          echo "=== mipmap ic_launcher files inside APK ==="
+          find /tmp/apkcheck -path "*mipmap*" -name "ic_launcher*" | sort
+          echo "=== foreground drawables inside APK ==="
+          find /tmp/apkcheck -path "*drawable*" -name "ic_launcher_foreground*" | sort
+          echo "=== compare APK mipmap icon with repo source ==="
+          SRC=""
+          for CAND in ic_launcher.webp ic_launcher.png; do if [ -f "$CAND" ]; then SRC="$CAND"; break; fi; done
+          APK_ICON=$(find /tmp/apkcheck -path "*mipmap-xxxhdpi*" -name "ic_launcher.*" | head -n 1)
+          if [ -z "$APK_ICON" ]; then echo "ERROR: no ic_launcher in APK mipmap-xxxhdpi"; exit 1; fi
+          echo "APK icon: $APK_ICON"
+          if cmp -s "$SRC" "$APK_ICON"; then
+            echo "SUCCESS: APK contains YOUR custom icon (byte-identical to $SRC)"
+          else
+            echo "ERROR: APK mipmap icon does NOT match $SRC - the custom icon did not make it into the APK"
+            ls -lh "$SRC" "$APK_ICON"
+            exit 1
+          fi
+          FG=$(find /tmp/apkcheck -path "*drawable*" -name "ic_launcher_foreground*" | head -n 1)
+          if [ -z "$FG" ]; then echo "ERROR: no ic_launcher_foreground in APK - adaptive icon will fail"; exit 1; fi
+          echo "SUCCESS: foreground present: $FG"
+          ls -lh "$FG"
       - name: List build outputs
         run: |
           ls -lh android/app/build/outputs/bundle/release/
