@@ -1,4 +1,4 @@
-name: build-fixed-v44
+name: build-fixed-v45
 on:
   push:
     branches: [ main, master ]
@@ -23,43 +23,68 @@ jobs:
         run: |
           npm install
           npm install -D @capacitor/assets || true
-      - name: Build web
+      - name: Build web into CLEAN dist folder - never use webDir .
         run: |
-          npm run build || npx vite build || echo "no build script - using root html"
+          echo "=== Files in repo root ==="
           ls -la
-          ls -la dist 2>/dev/null || echo "no dist folder - web is at root"
-      - name: Fix Capacitor config - CREATE if missing, never corrupt if exists
+          # Try normal build first
+          npm run build || npx vite build || echo "no vite build - will build dist manually"
+          # If dist does NOT exist or is empty, build it manually from the single HTML file
+          if [ ! -d "dist" ] || [ -z "$(ls -A dist 2>/dev/null)" ]; then
+            echo "Building dist manually from Mushaf HTML"
+            rm -rf dist
+            mkdir -p dist
+            # Find the Mushaf HTML - biggest html in root, or mushaf_*.html, or index.html
+            HTML_FILE=$(ls -S *.html 2>/dev/null | head -n 1)
+            echo "Using HTML file: $HTML_FILE"
+            if [ -n "$HTML_FILE" ]; then
+              cp "$HTML_FILE" dist/index.html
+            elif [ -f "index.html" ]; then
+              cp index.html dist/index.html
+            else
+              echo "ERROR: no HTML file found in root"
+              ls -la *.html || true
+              exit 1
+            fi
+            # Copy any assets / icons next to it if they exist
+            cp -r assets dist/assets 2>/dev/null || true
+            cp *.webp dist/ 2>/dev/null || true
+            cp *.png dist/ 2>/dev/null || true
+            cp *.jpg dist/ 2>/dev/null || true
+            cp *.json dist/ 2>/dev/null || true
+          fi
+          echo "=== dist contents ==="
+          ls -lh dist/
+          echo "dist/index.html size:"
+          wc -c dist/index.html
+          # Safety: dist must NOT contain android folder or .git
+          rm -rf dist/android dist/.git || true
+      - name: Fix Capacitor config - webDir MUST be dist, never .
         run: |
           echo "=== capacitor config before ==="
-          ls -la capacitor.config.* || echo "NO capacitor config file - will create"
-          cat capacitor.config.json 2>/dev/null || cat capacitor.config.ts 2>/dev/null || cat capacitor.config.js 2>/dev/null || echo "no config content"
-          # Decide webDir: dist if it exists, else root "."
-          if [ -d "dist" ]; then WEBDIR="dist"; else WEBDIR="."; fi
-          echo "webDir will be: $WEBDIR"
-          # Only create capacitor.config.json if NO config exists at all
-          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.js" ]; then
-            echo "Creating capacitor.config.json with appId com.mushaf.luxury"
-            cat > capacitor.config.json <<EOF
+          ls -la capacitor.config.* || echo "NO config - will create"
+          cat capacitor.config.json 2>/dev/null || echo "no json config"
+          # Always write a clean config with webDir dist - this is the fix for v45
+          cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.mushaf.luxury",
             "appName": "Mushaf",
-            "webDir": "$WEBDIR",
+            "webDir": "dist",
             "backgroundColor": "#247645",
             "android": {
               "backgroundColor": "#247645"
             }
           }
           EOF
-          else
-            echo "Config exists - NOT overwriting"
-          fi
-          cat capacitor.config.json 2>/dev/null || cat capacitor.config.ts 2>/dev/null || cat capacitor.config.js 2>/dev/null
-      - name: Add Android platform - ONLY if missing
+          echo "=== config after ==="
+          cat capacitor.config.json
+          rm -f capacitor.config.ts capacitor.config.js || true
+      - name: Add Android platform - ONLY if missing + pre-create assets folder
         run: |
           echo "=== android folder? ==="
           ls -la android/ || echo "android MISSING - will add once"
           if [ ! -d "android" ]; then
-            echo "Running cap add android ONCE with correct appId"
+            echo "Running cap add android ONCE"
             npx cap add android
             echo "After cap add:"
             ls -la android/
@@ -67,12 +92,19 @@ jobs:
           else
             echo "android EXISTS - skipping cap add"
           fi
+          echo "=== Pre-create assets folder that cap sync expects (v45 fix) ==="
+          mkdir -p android/app/src/main/assets
+          # If capacitor.plugins.json is missing, create an empty valid one so sync does not crash
+          if [ ! -f "android/app/src/main/assets/capacitor.plugins.json" ]; then
+            echo "[]" > android/app/src/main/assets/capacitor.plugins.json
+            echo "Created empty capacitor.plugins.json"
+          fi
+          ls -lh android/app/src/main/assets/
           echo "=== cap sync ==="
           npx cap sync android
           echo "=== settings.gradle after sync ==="
           cat android/settings.gradle
-          ls -la android/app/src/main/res | head -20
-      - name: FIX v44 - Remove robot splash + install dome splash everywhere
+      - name: FIX v45 - Remove robot splash + install dome splash everywhere
         run: |
           mkdir -p android/app/src/main/res/drawable
           rm -f android/app/src/main/res/drawable/splash.png || true
@@ -134,7 +166,7 @@ jobs:
                   splash.alpha_composite(dome, ((w-dome_size)//2, (h-dome_size)//2))
               splash.convert("RGB").save(os.path.join(d, "splash.png"), "PNG")
               print(f"Saved land {folder} {w}x{h}")
-          print("v44 legacy splash done - no robot left")
+          print("v45 legacy splash done - no robot left")
           PYEOF
           mkdir -p android/app/src/main/res/values-v31
           cat > android/app/src/main/res/values-v31/themes.xml <<'EOF'
@@ -158,6 +190,6 @@ jobs:
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v44-aab
+          name: mushaf-v45-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           
