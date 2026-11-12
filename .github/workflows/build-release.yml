@@ -1,4 +1,4 @@
-name: build-fixed-v52-CLEAN-YOUR-KEYS
+name: build-fixed-v53-CORRECT-SECRET-NAME
 on:
   push:
     branches: [ main, master ]
@@ -91,51 +91,38 @@ jobs:
             </style>
           </resources>
           EOF
-      - name: SIGNING - DELETE WRONG v50 KEYSTORE, RESTORE YOUR KEYS ONLY
+      - name: SIGNING - USE YOUR REAL SECRET NAMES - FIX v53
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "=== Cleaning v50 mistake ==="
-          # v50 created a WRONG keystore with password Mushaf2026! - DELETE IT, never use it
+          echo "=== Using YOUR REAL Secrets from screenshot ==="
+          echo "KEYSTORE_BASE64, STORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD"
           rm -f android/app/mushaf-release.keystore
           rm -f android/app/release.keystore
-          rm -f android/app/my-release-key.keystore
-          rm -f *.keystore
-          echo "Deleted wrong v50 keystore"
-          ls -la android/app/*.keystore 2>&1 || echo "No keystore files left - good, now restore YOURS"
-          # Restore ONLY from YOUR Secrets
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "ERROR: KEYSTORE_BASE64 secret is empty - your keys are not in Secrets under this name"
-            exit 1
-          fi
-          echo "Restoring YOUR keystore from YOUR KEYSTORE_BASE64 secret"
+          if [ -z "$KEYSTORE_BASE64" ]; then echo "ERROR: KEYSTORE_BASE64 empty"; exit 1; fi
+          if [ -z "$STORE_PASSWORD" ]; then echo "ERROR: STORE_PASSWORD empty"; exit 1; fi
           echo "$KEYSTORE_BASE64" | base64 -d > android/app/mushaf-release.keystore
           ls -lh android/app/mushaf-release.keystore
-          # Verify password BEFORE building - so we fail fast with clear message, not after 2 min
-          echo "Verifying YOUR keystore password..."
-          keytool -list -keystore android/app/mushaf-release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" || {
-            echo "STILL WRONG: KEYSTORE_PASSWORD or KEY_ALIAS does not match YOUR keystore"
-            echo "Check Secrets: KEYSTORE_PASSWORD must be the STORE password, KEY_ALIAS must be exact alias"
+          echo "Verifying with STORE_PASSWORD (not KEYSTORE_PASSWORD)..."
+          keytool -list -keystore android/app/mushaf-release.keystore -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" || {
+            echo "Still wrong - check STORE_PASSWORD / KEY_ALIAS"
             exit 1
           }
-          echo "YOUR keystore password OK"
-          # Patch build.gradle - clean, use env vars passed to Gradle, not hardcoded
+          echo "YOUR keystore OK with STORE_PASSWORD"
           python3 - <<'PYEOF'
           import pathlib, re
           p = pathlib.Path("android/app/build.gradle")
           text = p.read_text()
-          # Remove any v50 hardcoded password
-          text = text.replace('"Mushaf2026!"', 'System.getenv("KEYSTORE_PASSWORD")')
-          text = text.replace("'Mushaf2026!'", 'System.getenv("KEYSTORE_PASSWORD")')
-          # Remove old signingConfigs block completely, then add clean one
+          text = text.replace('"Mushaf2026!"', 'System.getenv("STORE_PASSWORD")')
+          text = text.replace('System.getenv("KEYSTORE_PASSWORD")', 'System.getenv("STORE_PASSWORD")')
           text = re.sub(r'\s*signingConfigs\s*\{.*?\n\s*\}\n', '\n', text, flags=re.DOTALL)
           signing = """    signingConfigs {
               release {
                   storeFile file("mushaf-release.keystore")
-                  storePassword System.getenv("KEYSTORE_PASSWORD")
+                  storePassword System.getenv("STORE_PASSWORD")
                   keyAlias System.getenv("KEY_ALIAS")
                   keyPassword System.getenv("KEY_PASSWORD")
               }
@@ -148,12 +135,12 @@ jobs:
               brace = text.find("{", rel)
               text = text[:brace+1] + '\n            signingConfig signingConfigs.release' + text[brace+1:]
           p.write_text(text)
-          print("build.gradle fixed to use YOUR Secrets only")
+          print("build.gradle uses STORE_PASSWORD - CORRECT")
           PYEOF
           cat android/app/build.gradle | grep -A 8 "signingConfigs"
       - name: Build SIGNED AAB + SIGNED APK with YOUR keys
         env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
@@ -163,15 +150,14 @@ jobs:
           ./gradlew assembleRelease --stacktrace
           ls -lh app/build/outputs/bundle/release/
           ls -lh app/build/outputs/apk/release/
-          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | head -5 || true
-          jarsigner -verify -verbose -certs app/build/outputs/apk/release/app-release.apk | head -5 || true
       - name: Upload SIGNED AAB
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v52-AAB-SIGNED-YOUR-KEYS
+          name: mushaf-v53-AAB-SIGNED
           path: android/app/build/outputs/bundle/release/app-release.aab
       - name: Upload SIGNED APK
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v52-APK-SIGNED-YOUR-KEYS
+          name: mushaf-v53-APK-SIGNED
           path: android/app/build/outputs/apk/release/app-release.apk
+          
