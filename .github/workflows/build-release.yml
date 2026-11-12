@@ -1,4 +1,4 @@
-name: build-fixed-v47
+name: build-fixed-v51-USE-YOUR-KEYS
 on:
   push:
     branches: [ main, master ]
@@ -18,40 +18,25 @@ jobs:
       - name: Setup Python + Pillow
         run: |
           pip3 install --upgrade Pillow
-          python3 -c "from PIL import Image; print('Pillow OK')"
       - name: Install deps
         run: |
           npm install
           npm install -D @capacitor/assets || true
-      - name: Build web into CLEAN dist folder - never use webDir .
+      - name: Build web into CLEAN dist
         run: |
-          ls -la
-          npm run build || npx vite build || echo "no vite build - will build dist manually"
+          npm run build || npx vite build || echo "no vite build - manual"
           if [ ! -d "dist" ] || [ -z "$(ls -A dist 2>/dev/null)" ]; then
-            echo "Building dist manually from Mushaf HTML"
-            rm -rf dist
-            mkdir -p dist
+            rm -rf dist; mkdir -p dist
             HTML_FILE=$(ls -S *.html 2>/dev/null | head -n 1)
-            echo "Using HTML file: $HTML_FILE"
-            if [ -n "$HTML_FILE" ]; then
-              cp "$HTML_FILE" dist/index.html
-            elif [ -f "index.html" ]; then
-              cp index.html dist/index.html
-            else
-              echo "ERROR: no HTML file found"
-              ls -la *.html || true
-              exit 1
-            fi
+            cp "$HTML_FILE" dist/index.html
             cp -r assets dist/assets 2>/dev/null || true
             cp *.webp dist/ 2>/dev/null || true
             cp *.png dist/ 2>/dev/null || true
             cp *.jpg dist/ 2>/dev/null || true
             cp *.json dist/ 2>/dev/null || true
           fi
-          ls -lh dist/
-          wc -c dist/index.html
           rm -rf dist/android dist/.git || true
-      - name: Fix Capacitor config - webDir MUST be dist
+      - name: Capacitor config
         run: |
           cat > capacitor.config.json <<'EOF'
           {
@@ -59,37 +44,20 @@ jobs:
             "appName": "Mushaf",
             "webDir": "dist",
             "backgroundColor": "#247645",
-            "android": {
-              "backgroundColor": "#247645"
-            }
+            "android": { "backgroundColor": "#247645" }
           }
           EOF
-          cat capacitor.config.json
           rm -f capacitor.config.ts capacitor.config.js || true
-      - name: Add Android platform - ONLY if missing + pre-create assets folder
+      - name: Add Android platform if missing - DO NOT wipe existing android if it has your signing
         run: |
-          ls -la android/ || echo "android MISSING - will add once"
-          if [ ! -d "android" ]; then
-            npx cap add android
-            ls -la android/
-            cat android/settings.gradle
-          else
-            echo "android EXISTS - skipping cap add"
-          fi
+          if [ ! -d "android" ]; then npx cap add android; else echo "android EXISTS - keeping your folder and your keys"; fi
           mkdir -p android/app/src/main/assets
-          if [ ! -f "android/app/src/main/assets/capacitor.plugins.json" ]; then
-            echo "[]" > android/app/src/main/assets/capacitor.plugins.json
-          fi
+          if [ ! -f "android/app/src/main/assets/capacitor.plugins.json" ]; then echo "[]" > android/app/src/main/assets/capacitor.plugins.json; fi
           npx cap sync android
-          cat android/settings.gradle
-      - name: FIX v47 - Remove robot splash + install dome splash - PORTRAIT ONLY
+      - name: Splash - dome on #247645, no robot
         run: |
-          rm -rf android/app/src/main/res/drawable-*-land || true
-          rm -rf android/app/src/main/res/drawable-land-* || true
-          rm -f android/app/src/main/res/drawable/splash.png || true
-          rm -f android/app/src/main/res/drawable-*/splash.png || true
+          rm -rf android/app/src/main/res/drawable-*-land android/app/src/main/res/drawable-land-* || true
           find android/app/src/main/res -name "splash*" -delete || true
-          ls android/app/src/main/res/
           python3 - <<'PYEOF'
           import os
           from PIL import Image
@@ -98,36 +66,19 @@ jobs:
           src = None
           for c in candidates:
               if os.path.exists(c):
-                  src = c
-                  break
+                  src = c; break
           if not src:
               for f in os.listdir("."):
                   if f.lower().endswith((".png",".webp")) and "launcher" in f.lower():
-                      src = f
-                      break
-          print(f"Splash source: {src}")
+                      src = f; break
           icon = Image.open(src).convert("RGBA") if src else None
-          if icon:
-              print(f"Icon size: {icon.size}")
-          sizes = {
-            "drawable-mdpi": (320, 470),
-            "drawable-hdpi": (480, 640),
-            "drawable-xhdpi": (720, 960),
-            "drawable-xxhdpi": (1080, 1440),
-            "drawable-xxxhdpi": (1440, 1920),
-            "drawable": (1080, 1440),
-          }
-          for folder, (w, h) in sizes.items():
-              d = f"android/app/src/main/res/{folder}"
-              os.makedirs(d, exist_ok=True)
-              splash = Image.new("RGBA", (w, h), BG + (255,))
+          sizes = {"drawable-mdpi": (320,470),"drawable-hdpi": (480,640),"drawable-xhdpi": (720,960),"drawable-xxhdpi": (1080,1440),"drawable-xxxhdpi": (1440,1920),"drawable": (1080,1440)}
+          for folder,(w,h) in sizes.items():
+              d=f"android/app/src/main/res/{folder}"; os.makedirs(d, exist_ok=True)
+              splash=Image.new("RGBA",(w,h),BG+(255,))
               if icon:
-                  dome_size = int(min(w, h) * 0.60)
-                  dome = icon.resize((dome_size, dome_size), Image.LANCZOS)
-                  splash.alpha_composite(dome, ((w-dome_size)//2, (h-dome_size)//2))
-              splash.convert("RGB").save(os.path.join(d, "splash.png"), "PNG")
-              print(f"Saved {d}/splash.png {w}x{h}")
-          print("v47 legacy splash done - portrait only, no robot")
+                  s=int(min(w,h)*0.60); dome=icon.resize((s,s),Image.LANCZOS); splash.alpha_composite(dome,((w-s)//2,(h-s)//2))
+              splash.convert("RGB").save(os.path.join(d,"splash.png"),"PNG")
           PYEOF
           mkdir -p android/app/src/main/res/values-v31
           cat > android/app/src/main/res/values-v31/themes.xml <<'EOF'
@@ -141,27 +92,90 @@ jobs:
             </style>
           </resources>
           EOF
-          find android/app/src/main/res -name "splash*" -type f
-          ls -d android/app/src/main/res/*land* 2>/dev/null || echo "none - good"
-      - name: Build BOTH AAB + APK - v47 fix, was AAB only before
+      - name: SIGNING - USE YOUR EXISTING KEYS FROM SECRETS - DO NOT CREATE NEW KEYSTORE
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          echo "=== Using YOUR keys, not creating new ones ==="
+          # 1. If you already have a keystore file in the repo, KEEP IT - do not overwrite
+          if [ -f "android/app/mushaf-release.keystore" ]; then
+            echo "Found YOUR keystore file in repo - keeping it"
+            ls -lh android/app/mushaf-release.keystore
+          elif [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Found YOUR KEYSTORE_BASE64 secret - restoring YOUR keystore from Secrets"
+            echo "$KEYSTORE_BASE64" | base64 -d > android/app/mushaf-release.keystore
+            ls -lh android/app/mushaf-release.keystore
+          else
+            echo "ERROR: No keystore found - neither file nor KEYSTORE_BASE64 secret"
+            echo "This means your keys are under different secret names."
+            echo "Check Settings > Secrets and variables > Actions - your keys must be there."
+            exit 1
+          fi
+          echo "KEY_ALIAS from your Secrets: $KEY_ALIAS"
+          # 2. Patch build.gradle to use YOUR keystore + YOUR passwords from Secrets - without hardcoding new passwords
+          python3 - <<'PYEOF'
+          import pathlib, os
+          p = pathlib.Path("android/app/build.gradle")
+          text = p.read_text()
+          # Remove any old hardcoded Mushaf2026! signing we wrongly added in v50
+          text = text.replace('"Mushaf2026!"', 'System.getenv("KEYSTORE_PASSWORD")')
+          # If signingConfigs already exists with your keys, keep it
+          if "mushaf-release.keystore" in text and "System.getenv" in text:
+              print("build.gradle already uses YOUR keys - keeping it")
+          else:
+              # Remove old v50 signing block if present, then add correct one
+              # Simple approach: if signingConfigs exists, replace it; else add it
+              import re
+              # Remove any previous signingConfigs block we added
+              text = re.sub(r'\s*signingConfigs\s*\{.*?\n\s*\}\n', '\n', text, flags=re.DOTALL)
+              signing = """    signingConfigs {
+                  release {
+                      storeFile file("mushaf-release.keystore")
+                      storePassword System.getenv("KEYSTORE_PASSWORD")
+                      keyAlias System.getenv("KEY_ALIAS")
+                      keyPassword System.getenv("KEY_PASSWORD")
+                  }
+              }
+          """
+              text = text.replace("buildTypes", signing + "    buildTypes", 1)
+              # Ensure release uses signingConfigs.release
+              if "signingConfig signingConfigs.release" not in text:
+                  idx = text.find("buildTypes")
+                  rel = text.find("release", idx)
+                  brace = text.find("{", rel)
+                  text = text[:brace+1] + '\n            signingConfig signingConfigs.release' + text[brace+1:]
+          p.write_text(text)
+          print("build.gradle now uses YOUR Secrets:")
+          print([l for l in text.splitlines() if "signing" in l.lower() or "store" in l.lower() or "keyAlias" in l.lower()])
+          PYEOF
+          cat android/app/build.gradle | grep -A 8 "signingConfigs" || true
+      - name: Build SIGNED AAB + SIGNED APK with YOUR keys
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           cd android
           chmod +x gradlew
-          echo "=== Building AAB for Play Console ==="
           ./gradlew bundleRelease --stacktrace
-          echo "=== Building APK for direct install on old phones ==="
           ./gradlew assembleRelease --stacktrace
           echo "=== Outputs ==="
           ls -lh app/build/outputs/bundle/release/
           ls -lh app/build/outputs/apk/release/
-      - name: Upload AAB - for Play Console
+          echo "=== Verify - must say jar verified, NOT unsigned ==="
+          jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | head -5 || true
+          jarsigner -verify -verbose -certs app/build/outputs/apk/release/app-release.apk | head -5 || true
+      - name: Upload SIGNED AAB - YOUR keys
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v47-aab
+          name: mushaf-v51-AAB-SIGNED-YOUR-KEYS
           path: android/app/build/outputs/bundle/release/app-release.aab
-      - name: Upload APK - for direct install
+      - name: Upload SIGNED APK - YOUR keys
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v47-apk
+          name: mushaf-v51-APK-SIGNED-YOUR-KEYS
           path: android/app/build/outputs/apk/release/app-release.apk
           
