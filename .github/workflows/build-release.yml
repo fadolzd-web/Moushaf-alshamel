@@ -1,4 +1,4 @@
-name: build-fixed-v46
+name: build-fixed-v47
 on:
   push:
     branches: [ main, master ]
@@ -80,21 +80,15 @@ jobs:
           if [ ! -f "android/app/src/main/assets/capacitor.plugins.json" ]; then
             echo "[]" > android/app/src/main/assets/capacitor.plugins.json
           fi
-          ls -lh android/app/src/main/assets/
           npx cap sync android
           cat android/settings.gradle
-      - name: FIX v46 - Remove robot splash + install dome splash - PORTRAIT ONLY, no invalid land folders
+      - name: FIX v47 - Remove robot splash + install dome splash - PORTRAIT ONLY
         run: |
-          echo "=== v46: Delete ALL old splash + ALL invalid land folders from v45 ==="
-          # This was the v45 bug: drawable-hdpi-land is INVALID qualifier order.
-          # Android wants drawable-land-hdpi, not drawable-hdpi-land.
-          # Simplest safe fix: NO landscape splash folders at all - portrait splash is used for both.
           rm -rf android/app/src/main/res/drawable-*-land || true
           rm -rf android/app/src/main/res/drawable-land-* || true
           rm -f android/app/src/main/res/drawable/splash.png || true
           rm -f android/app/src/main/res/drawable-*/splash.png || true
           find android/app/src/main/res -name "splash*" -delete || true
-          echo "Remaining res folders:"
           ls android/app/src/main/res/
           python3 - <<'PYEOF'
           import os
@@ -115,7 +109,6 @@ jobs:
           icon = Image.open(src).convert("RGBA") if src else None
           if icon:
               print(f"Icon size: {icon.size}")
-          # PORTRAIT ONLY - valid Android resource folders only
           sizes = {
             "drawable-mdpi": (320, 470),
             "drawable-hdpi": (480, 640),
@@ -134,7 +127,7 @@ jobs:
                   splash.alpha_composite(dome, ((w-dome_size)//2, (h-dome_size)//2))
               splash.convert("RGB").save(os.path.join(d, "splash.png"), "PNG")
               print(f"Saved {d}/splash.png {w}x{h}")
-          print("v46 legacy splash done - portrait only, no robot, no invalid folders")
+          print("v47 legacy splash done - portrait only, no robot")
           PYEOF
           mkdir -p android/app/src/main/res/values-v31
           cat > android/app/src/main/res/values-v31/themes.xml <<'EOF'
@@ -148,18 +141,27 @@ jobs:
             </style>
           </resources>
           EOF
-          echo "=== Verify splash + no invalid folders ==="
           find android/app/src/main/res -name "splash*" -type f
-          echo "Check for invalid -land folders (must be empty):"
           ls -d android/app/src/main/res/*land* 2>/dev/null || echo "none - good"
-      - name: Build AAB
+      - name: Build BOTH AAB + APK - v47 fix, was AAB only before
         run: |
           cd android
           chmod +x gradlew
+          echo "=== Building AAB for Play Console ==="
           ./gradlew bundleRelease --stacktrace
-      - name: Upload AAB
+          echo "=== Building APK for direct install on old phones ==="
+          ./gradlew assembleRelease --stacktrace
+          echo "=== Outputs ==="
+          ls -lh app/build/outputs/bundle/release/
+          ls -lh app/build/outputs/apk/release/
+      - name: Upload AAB - for Play Console
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v46-aab
+          name: mushaf-v47-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
+      - name: Upload APK - for direct install
+        uses: actions/upload-artifact@v4
+        with:
+          name: mushaf-v47-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
           
