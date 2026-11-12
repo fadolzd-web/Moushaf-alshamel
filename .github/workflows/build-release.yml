@@ -1,4 +1,4 @@
-name: build-fixed-v43
+name: build-fixed-v44
 on:
   push:
     branches: [ main, master ]
@@ -27,30 +27,59 @@ jobs:
         run: |
           npm run build || npx vite build || echo "no build script - using root html"
           ls -la
-      - name: Sync Capacitor - DO NOT re-init if android exists
+          ls -la dist 2>/dev/null || echo "no dist folder - web is at root"
+      - name: Fix Capacitor config - CREATE if missing, never corrupt if exists
         run: |
-          echo "=== android folder in repo? ==="
-          ls -la android/ || echo "no android folder in repo"
-          cat android/settings.gradle || echo "no settings.gradle"
-          # CRITICAL FIX: never run cap init / cap add if android already exists - it corrupts settings.gradle
-          if [ -d "android" ]; then
-            echo "android folder EXISTS - skipping cap add / cap init, sync only"
+          echo "=== capacitor config before ==="
+          ls -la capacitor.config.* || echo "NO capacitor config file - will create"
+          cat capacitor.config.json 2>/dev/null || cat capacitor.config.ts 2>/dev/null || cat capacitor.config.js 2>/dev/null || echo "no config content"
+          # Decide webDir: dist if it exists, else root "."
+          if [ -d "dist" ]; then WEBDIR="dist"; else WEBDIR="."; fi
+          echo "webDir will be: $WEBDIR"
+          # Only create capacitor.config.json if NO config exists at all
+          if [ ! -f "capacitor.config.json" ] && [ ! -f "capacitor.config.ts" ] && [ ! -f "capacitor.config.js" ]; then
+            echo "Creating capacitor.config.json with appId com.mushaf.luxury"
+            cat > capacitor.config.json <<EOF
+          {
+            "appId": "com.mushaf.luxury",
+            "appName": "Mushaf",
+            "webDir": "$WEBDIR",
+            "backgroundColor": "#247645",
+            "android": {
+              "backgroundColor": "#247645"
+            }
+          }
+          EOF
           else
-            echo "android folder MISSING - adding once"
-            npx cap add android || true
+            echo "Config exists - NOT overwriting"
           fi
-          npx cap sync android || true
-          echo "=== settings.gradle after sync (must be untouched) ==="
+          cat capacitor.config.json 2>/dev/null || cat capacitor.config.ts 2>/dev/null || cat capacitor.config.js 2>/dev/null
+      - name: Add Android platform - ONLY if missing
+        run: |
+          echo "=== android folder? ==="
+          ls -la android/ || echo "android MISSING - will add once"
+          if [ ! -d "android" ]; then
+            echo "Running cap add android ONCE with correct appId"
+            npx cap add android
+            echo "After cap add:"
+            ls -la android/
+            cat android/settings.gradle
+          else
+            echo "android EXISTS - skipping cap add"
+          fi
+          echo "=== cap sync ==="
+          npx cap sync android
+          echo "=== settings.gradle after sync ==="
           cat android/settings.gradle
           ls -la android/app/src/main/res | head -20
-      - name: FIX v43 - Remove robot splash + install dome splash everywhere
+      - name: FIX v44 - Remove robot splash + install dome splash everywhere
         run: |
           mkdir -p android/app/src/main/res/drawable
           rm -f android/app/src/main/res/drawable/splash.png || true
           rm -f android/app/src/main/res/drawable-*/splash.png || true
           find android/app/src/main/res -name "splash*" -delete || true
-          echo "After delete - no splash files left is good:"
-          find android/app/src/main/res -name "splash*" -type f || echo "none"
+          echo "After delete:"
+          find android/app/src/main/res -name "splash*" -type f || echo "none - good"
           python3 - <<'PYEOF'
           import os
           from PIL import Image
@@ -105,7 +134,7 @@ jobs:
                   splash.alpha_composite(dome, ((w-dome_size)//2, (h-dome_size)//2))
               splash.convert("RGB").save(os.path.join(d, "splash.png"), "PNG")
               print(f"Saved land {folder} {w}x{h}")
-          print("v43 legacy splash done - no robot left")
+          print("v44 legacy splash done - no robot left")
           PYEOF
           mkdir -p android/app/src/main/res/values-v31
           cat > android/app/src/main/res/values-v31/themes.xml <<'EOF'
@@ -121,8 +150,6 @@ jobs:
           EOF
           echo "=== Verify splash ==="
           find android/app/src/main/res -name "splash*" -type f
-          echo "=== Verify settings.gradle NOT broken ==="
-          cat android/settings.gradle
       - name: Build AAB
         run: |
           cd android
@@ -131,6 +158,6 @@ jobs:
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v43-aab
+          name: mushaf-v44-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           
