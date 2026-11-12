@@ -1,4 +1,4 @@
-name: build-fixed-v42
+name: build-fixed-v43
 on:
   push:
     branches: [ main, master ]
@@ -11,9 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
       - name: Setup Python + Pillow
         run: |
-          python3 --version
           pip3 install --upgrade Pillow
           python3 -c "from PIL import Image; print('Pillow OK')"
       - name: Install deps
@@ -24,40 +27,30 @@ jobs:
         run: |
           npm run build || npx vite build || echo "no build script - using root html"
           ls -la
-      - name: Setup Capacitor Android - MUST create folder
+      - name: Sync Capacitor - DO NOT re-init if android exists
         run: |
-          echo "=== Checking capacitor config ==="
-          ls -la capacitor.config.* || echo "no capacitor config file"
-          cat capacitor.config.ts 2>/dev/null || cat capacitor.config.js 2>/dev/null || cat capacitor.config.json 2>/dev/null || echo "no config content"
-          echo "=== Adding android ==="
-          npx cap add android || echo "cap add failed, trying init"
-          # If android folder still missing, init then add
-          if [ ! -d "android/app/src/main/res" ]; then
-            echo "android folder missing, running cap init + add"
-            npx cap init "Mushaf" com.mushaf.luxury --web-dir=dist || npx cap init "Mushaf" com.mushaf.luxury --web-dir=. || true
+          echo "=== android folder in repo? ==="
+          ls -la android/ || echo "no android folder in repo"
+          cat android/settings.gradle || echo "no settings.gradle"
+          # CRITICAL FIX: never run cap init / cap add if android already exists - it corrupts settings.gradle
+          if [ -d "android" ]; then
+            echo "android folder EXISTS - skipping cap add / cap init, sync only"
+          else
+            echo "android folder MISSING - adding once"
             npx cap add android || true
           fi
-          ls -la android/app/src/main/res || echo "STILL MISSING android/res"
-          # Last resort: if android folder truly missing, create minimal structure so splash step does not crash
-          # But cap sync needs real project, so fail clearly here if missing
-          if [ ! -d "android" ]; then
-            echo "ERROR: android folder still missing after cap add - check capacitor.config webDir"
-            exit 1
-          fi
           npx cap sync android || true
+          echo "=== settings.gradle after sync (must be untouched) ==="
+          cat android/settings.gradle
           ls -la android/app/src/main/res | head -20
-      - name: FIX v42 - Remove robot splash + install dome splash everywhere
+      - name: FIX v43 - Remove robot splash + install dome splash everywhere
         run: |
-          echo "=== v42: Kill default robot splash ==="
           mkdir -p android/app/src/main/res/drawable
-          # Delete ALL default splash drawables (robot) - ignore errors if none
           rm -f android/app/src/main/res/drawable/splash.png || true
           rm -f android/app/src/main/res/drawable-*/splash.png || true
           find android/app/src/main/res -name "splash*" -delete || true
-          echo "After delete:"
-          find android/app/src/main/res -name "splash*" -type f || echo "no splash files left - good"
-
-          echo "=== v42: Build dome splash on #247645 for ALL legacy densities ==="
+          echo "After delete - no splash files left is good:"
+          find android/app/src/main/res -name "splash*" -type f || echo "none"
           python3 - <<'PYEOF'
           import os
           from PIL import Image
@@ -112,9 +105,8 @@ jobs:
                   splash.alpha_composite(dome, ((w-dome_size)//2, (h-dome_size)//2))
               splash.convert("RGB").save(os.path.join(d, "splash.png"), "PNG")
               print(f"Saved land {folder} {w}x{h}")
-          print("v42 legacy splash done - no robot left")
+          print("v43 legacy splash done - no robot left")
           PYEOF
-          echo "=== v42: Force Android 12+ splash to #247645 ==="
           mkdir -p android/app/src/main/res/values-v31
           cat > android/app/src/main/res/values-v31/themes.xml <<'EOF'
           <?xml version="1.0" encoding="utf-8"?>
@@ -127,9 +119,10 @@ jobs:
             </style>
           </resources>
           EOF
-          echo "=== Verify ==="
+          echo "=== Verify splash ==="
           find android/app/src/main/res -name "splash*" -type f
-          ls -lh android/app/src/main/res/drawable*/splash.png || true
+          echo "=== Verify settings.gradle NOT broken ==="
+          cat android/settings.gradle
       - name: Build AAB
         run: |
           cd android
@@ -138,6 +131,6 @@ jobs:
       - name: Upload AAB
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v42-aab
+          name: mushaf-v43-aab
           path: android/app/build/outputs/bundle/release/app-release.aab
           
