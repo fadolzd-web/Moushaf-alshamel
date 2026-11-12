@@ -1,4 +1,4 @@
-name: build-fixed-v51-USE-YOUR-KEYS
+name: build-fixed-v52-CLEAN-YOUR-KEYS
 on:
   push:
     branches: [ main, master ]
@@ -16,15 +16,14 @@ jobs:
           distribution: temurin
           java-version: '17'
       - name: Setup Python + Pillow
-        run: |
-          pip3 install --upgrade Pillow
+        run: pip3 install --upgrade Pillow
       - name: Install deps
         run: |
           npm install
           npm install -D @capacitor/assets || true
       - name: Build web into CLEAN dist
         run: |
-          npm run build || npx vite build || echo "no vite build - manual"
+          npm run build || npx vite build || echo "manual dist"
           if [ ! -d "dist" ] || [ -z "$(ls -A dist 2>/dev/null)" ]; then
             rm -rf dist; mkdir -p dist
             HTML_FILE=$(ls -S *.html 2>/dev/null | head -n 1)
@@ -48,9 +47,9 @@ jobs:
           }
           EOF
           rm -f capacitor.config.ts capacitor.config.js || true
-      - name: Add Android platform if missing - DO NOT wipe existing android if it has your signing
+      - name: Add Android platform if missing
         run: |
-          if [ ! -d "android" ]; then npx cap add android; else echo "android EXISTS - keeping your folder and your keys"; fi
+          if [ ! -d "android" ]; then npx cap add android; fi
           mkdir -p android/app/src/main/assets
           if [ ! -f "android/app/src/main/assets/capacitor.plugins.json" ]; then echo "[]" > android/app/src/main/assets/capacitor.plugins.json; fi
           npx cap sync android
@@ -92,66 +91,66 @@ jobs:
             </style>
           </resources>
           EOF
-      - name: SIGNING - USE YOUR EXISTING KEYS FROM SECRETS - DO NOT CREATE NEW KEYSTORE
+      - name: SIGNING - DELETE WRONG v50 KEYSTORE, RESTORE YOUR KEYS ONLY
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          echo "=== Using YOUR keys, not creating new ones ==="
-          # 1. If you already have a keystore file in the repo, KEEP IT - do not overwrite
-          if [ -f "android/app/mushaf-release.keystore" ]; then
-            echo "Found YOUR keystore file in repo - keeping it"
-            ls -lh android/app/mushaf-release.keystore
-          elif [ -n "$KEYSTORE_BASE64" ]; then
-            echo "Found YOUR KEYSTORE_BASE64 secret - restoring YOUR keystore from Secrets"
-            echo "$KEYSTORE_BASE64" | base64 -d > android/app/mushaf-release.keystore
-            ls -lh android/app/mushaf-release.keystore
-          else
-            echo "ERROR: No keystore found - neither file nor KEYSTORE_BASE64 secret"
-            echo "This means your keys are under different secret names."
-            echo "Check Settings > Secrets and variables > Actions - your keys must be there."
+          echo "=== Cleaning v50 mistake ==="
+          # v50 created a WRONG keystore with password Mushaf2026! - DELETE IT, never use it
+          rm -f android/app/mushaf-release.keystore
+          rm -f android/app/release.keystore
+          rm -f android/app/my-release-key.keystore
+          rm -f *.keystore
+          echo "Deleted wrong v50 keystore"
+          ls -la android/app/*.keystore 2>&1 || echo "No keystore files left - good, now restore YOURS"
+          # Restore ONLY from YOUR Secrets
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "ERROR: KEYSTORE_BASE64 secret is empty - your keys are not in Secrets under this name"
             exit 1
           fi
-          echo "KEY_ALIAS from your Secrets: $KEY_ALIAS"
-          # 2. Patch build.gradle to use YOUR keystore + YOUR passwords from Secrets - without hardcoding new passwords
+          echo "Restoring YOUR keystore from YOUR KEYSTORE_BASE64 secret"
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/mushaf-release.keystore
+          ls -lh android/app/mushaf-release.keystore
+          # Verify password BEFORE building - so we fail fast with clear message, not after 2 min
+          echo "Verifying YOUR keystore password..."
+          keytool -list -keystore android/app/mushaf-release.keystore -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" || {
+            echo "STILL WRONG: KEYSTORE_PASSWORD or KEY_ALIAS does not match YOUR keystore"
+            echo "Check Secrets: KEYSTORE_PASSWORD must be the STORE password, KEY_ALIAS must be exact alias"
+            exit 1
+          }
+          echo "YOUR keystore password OK"
+          # Patch build.gradle - clean, use env vars passed to Gradle, not hardcoded
           python3 - <<'PYEOF'
-          import pathlib, os
+          import pathlib, re
           p = pathlib.Path("android/app/build.gradle")
           text = p.read_text()
-          # Remove any old hardcoded Mushaf2026! signing we wrongly added in v50
+          # Remove any v50 hardcoded password
           text = text.replace('"Mushaf2026!"', 'System.getenv("KEYSTORE_PASSWORD")')
-          # If signingConfigs already exists with your keys, keep it
-          if "mushaf-release.keystore" in text and "System.getenv" in text:
-              print("build.gradle already uses YOUR keys - keeping it")
-          else:
-              # Remove old v50 signing block if present, then add correct one
-              # Simple approach: if signingConfigs exists, replace it; else add it
-              import re
-              # Remove any previous signingConfigs block we added
-              text = re.sub(r'\s*signingConfigs\s*\{.*?\n\s*\}\n', '\n', text, flags=re.DOTALL)
-              signing = """    signingConfigs {
-                  release {
-                      storeFile file("mushaf-release.keystore")
-                      storePassword System.getenv("KEYSTORE_PASSWORD")
-                      keyAlias System.getenv("KEY_ALIAS")
-                      keyPassword System.getenv("KEY_PASSWORD")
-                  }
+          text = text.replace("'Mushaf2026!'", 'System.getenv("KEYSTORE_PASSWORD")')
+          # Remove old signingConfigs block completely, then add clean one
+          text = re.sub(r'\s*signingConfigs\s*\{.*?\n\s*\}\n', '\n', text, flags=re.DOTALL)
+          signing = """    signingConfigs {
+              release {
+                  storeFile file("mushaf-release.keystore")
+                  storePassword System.getenv("KEYSTORE_PASSWORD")
+                  keyAlias System.getenv("KEY_ALIAS")
+                  keyPassword System.getenv("KEY_PASSWORD")
               }
+          }
           """
-              text = text.replace("buildTypes", signing + "    buildTypes", 1)
-              # Ensure release uses signingConfigs.release
-              if "signingConfig signingConfigs.release" not in text:
-                  idx = text.find("buildTypes")
-                  rel = text.find("release", idx)
-                  brace = text.find("{", rel)
-                  text = text[:brace+1] + '\n            signingConfig signingConfigs.release' + text[brace+1:]
+          text = text.replace("buildTypes", signing + "    buildTypes", 1)
+          if "signingConfig signingConfigs.release" not in text:
+              idx = text.find("buildTypes")
+              rel = text.find("release", idx)
+              brace = text.find("{", rel)
+              text = text[:brace+1] + '\n            signingConfig signingConfigs.release' + text[brace+1:]
           p.write_text(text)
-          print("build.gradle now uses YOUR Secrets:")
-          print([l for l in text.splitlines() if "signing" in l.lower() or "store" in l.lower() or "keyAlias" in l.lower()])
+          print("build.gradle fixed to use YOUR Secrets only")
           PYEOF
-          cat android/app/build.gradle | grep -A 8 "signingConfigs" || true
+          cat android/app/build.gradle | grep -A 8 "signingConfigs"
       - name: Build SIGNED AAB + SIGNED APK with YOUR keys
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -162,20 +161,17 @@ jobs:
           chmod +x gradlew
           ./gradlew bundleRelease --stacktrace
           ./gradlew assembleRelease --stacktrace
-          echo "=== Outputs ==="
           ls -lh app/build/outputs/bundle/release/
           ls -lh app/build/outputs/apk/release/
-          echo "=== Verify - must say jar verified, NOT unsigned ==="
           jarsigner -verify -verbose -certs app/build/outputs/bundle/release/app-release.aab | head -5 || true
           jarsigner -verify -verbose -certs app/build/outputs/apk/release/app-release.apk | head -5 || true
-      - name: Upload SIGNED AAB - YOUR keys
+      - name: Upload SIGNED AAB
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v51-AAB-SIGNED-YOUR-KEYS
+          name: mushaf-v52-AAB-SIGNED-YOUR-KEYS
           path: android/app/build/outputs/bundle/release/app-release.aab
-      - name: Upload SIGNED APK - YOUR keys
+      - name: Upload SIGNED APK
         uses: actions/upload-artifact@v4
         with:
-          name: mushaf-v51-APK-SIGNED-YOUR-KEYS
+          name: mushaf-v52-APK-SIGNED-YOUR-KEYS
           path: android/app/build/outputs/apk/release/app-release.apk
-          
