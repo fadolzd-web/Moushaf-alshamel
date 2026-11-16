@@ -21,6 +21,7 @@ jobs:
           if [ -d "WWW" ]; then mv WWW www; fi
           mkdir -p www
           if [ -f "index.html" ] && [ ! -f "www/index.html" ]; then cp index.html www/index.html; fi
+          for f in quran-mujawwad.json mushaf-structure.json mushaf-fonts.json quran-roots.json topics.json; do if [ -f "$f" ]; then cp "$f" www/; echo "Copied $f to www/"; else echo "Missing $f in root"; fi; done
           echo '{"appId":"com.mushaf.luxury","appName":"مصحفي","webDir":"www","plugins":{"LocalNotifications":{"smallIcon":"ic_stat_notification","iconColor":"#1A3C2A"},"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
           ls www/
       - run: npm install
@@ -302,46 +303,4 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$STORE_PASSWORD" ]; then echo "storeFile=release-key.jks" > android/key.properties; echo "storePassword=$STORE_PASSWORD" >> android/key.properties; echo "keyAlias=$KEY_ALIAS" >> android/key.properties; echo "keyPassword=$KEY_PASSWORD" >> android/key.properties; fi
-      - name: Check signing secrets
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          missing=""
-          [ -z "$KEYSTORE_BASE64" ] && missing="$missing KEYSTORE_BASE64"
-          [ -z "$STORE_PASSWORD" ] && missing="$missing STORE_PASSWORD"
-          [ -z "$KEY_ALIAS" ] && missing="$missing KEY_ALIAS"
-          [ -z "$KEY_PASSWORD" ] && missing="$missing KEY_PASSWORD"
-          if [ -n "$missing" ]; then echo "MISSING SECRETS:$missing"; exit 1; fi
-          echo "All 4 signing secrets present"
-      - run: chmod +x android/gradlew
-      - name: Build AAB + APK Release
-        env:
-          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: |
-          cd android
-          ./gradlew bundleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-          ./gradlew assembleRelease -Pandroid.injected.signing.store.file=$GITHUB_WORKSPACE/android/app/release-key.jks -Pandroid.injected.signing.store.password="$STORE_PASSWORD" -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
-      - name: List build outputs
-        run: |
-          ls -lh android/app/build/outputs/bundle/release/
-          ls -lh android/app/build/outputs/apk/release/
-      - name: Verify APK signature (apksigner)
-        run: |
-          APKSIGNER=$(find $ANDROID_HOME/build-tools -name apksigner | head -n 1)
-          echo "apksigner: $APKSIGNER"
-          "$APKSIGNER" verify --verbose android/app/build/outputs/apk/release/app-release.apk
-      - name: Upload AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: AAB-للبلاي-ستور
-          path: android/app/build/outputs/bundle/release/app-release.aab
-      - name: Upload APK Release
-        uses: actions/upload-artifact@v4
-        with:
-          name: APK-موقع-نهائي
-          path: android/app/build/outputs/apk/release/*.apk
+      - name: Check sig
