@@ -20,9 +20,8 @@ jobs:
           if [ -d "Www" ]; then mv Www www; fi
           if [ -d "WWW" ]; then mv WWW www; fi
           mkdir -p www
-          if [ -f "index.html" ] && [ ! -f "www/index.html" ]; then cp index.html www/index.html; fi
-          for f in quran-mujawwad.json mushaf-structure.json mushaf-fonts.json quran-roots.json topics.json al-mizan-bayan-mudmaj.json al-mizan-bahth-riwayi-mudmaj.json al-mizan-bahth-akhar-mudmaj.json al-mizan-topics.json al-mizan-buhuth-index.json al-mizan-riwayat-index.json al-mizan-index.json tafsir-index.json; do if [ -f "$f" ]; then cp "$f" www/; echo "Copied $f to www/"; else echo "Missing $f in root"; fi; done
-          if [ -d "tafsir" ]; then mkdir -p www/tafsir; cp tafsir/*.json www/tafsir/ 2>/dev/null || true; echo "Copied tafsir/ to www/tafsir/"; else echo "Missing tafsir/ folder in root"; fi
+          cp -f index.html www/index.html
+          for f in quran-mujawwad.json mushaf-structure.json mushaf-fonts.json quran-roots.json topics.json al-mizan-bayan.json al-mizan-bahth-riwayi.json al-mizan-bahth-akhar.json al-mizan-topics.json al-mizan-index.json; do if [ -f "$f" ]; then cp "$f" www/; echo "Copied $f to www/"; else echo "Missing $f in root"; fi; done
           echo '{"appId":"com.mushaf.luxury","appName":"مصحفي","webDir":"www","plugins":{"LocalNotifications":{"smallIcon":"ic_stat_notification","iconColor":"#1A3C2A"},"CapacitorHttp":{"enabled":true}}}' > capacitor.config.json
           ls www/
       - run: npm install
