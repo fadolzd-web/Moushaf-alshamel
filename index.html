@@ -334,7 +334,7 @@ window.getCleanBasmalaColor = function(themeName, userBasmala){
 </script>
 
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>React Artifact</title>
   <style>
 
@@ -7814,6 +7814,7 @@ for(let __kk in __def){ if(!__merged[__kk]) __merged[__kk]=__def[__kk]; }
 rl(__merged);
 }catch(e){ rl(c.tajweedSettings); }
 }}}catch{}},[]),M.useEffect(()=>{try{let i={favoritesAyat:_,favoritesSurah:j,comments:y,theme:V,fontFamily:B,fontSize:p,textColor:L,basmalaColor:bc,lineHeight:v,textAlign:ta,wordSpacing:ws,showTashkeel:S,currentPage:n,khatmaName:va,khatmaDays:ka,readPages:gt,hifzStatus:wa,sajdaMadhhab:ye,sajdaSettings:et,tajweed_enabled:re,tajweedSettings:Re,boldAyah:boldAyah,boldTajweed:boldTaj};localStorage.setItem("mushaf-luxury-complete",JSON.stringify(i)),localStorage.setItem("mushaf-luxury-v2",JSON.stringify(i)); try{ if(document.body.classList.contains("mushaf-continuous-mode") && typeof applyCSSVariables==="function"){ applyCSSVariables(i); } else if(window.applyCSSVariables){ window.applyCSSVariables(i); } }catch(e){} try{ window.dispatchEvent(new CustomEvent('mushaf-settings-changed')); window.dispatchEvent(new CustomEvent('mushafSettingsChanged')); }catch(e){} }catch{}},[_,j,y,V,B,p,L,bc,v,S,n,va,ka,gt,wa,ye,et,re,Re,ta,ws,boldAyah,boldTaj]),
+M.useEffect(()=>{try{if(e!=="khatma")return; if(window.renderKhatmiya) window.renderKhatmiya();}catch(err){}},[e]),
 M.useEffect(()=>{
   try{
     
@@ -8490,7 +8491,7 @@ ayahText?h("div",{className:"text-[13px] leading-7 text-right w-full",style:{fon
             s("div",{className:"w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-3",style:{background:g.card,border:`1px solid ${g.border}20`},children:s("span",{className:"text-xl",children:"🔍"})}),
             s("div",{className:"text-sm",style:{color:g.text,opacity:0.6},children:['لا توجد نتائج لـ "',a,'"']})
           ]})
-        ]})]}),e==="fav"&&h("div",{className:"animate-fadeIn p-0",children:[s("div",{id:"fav-v6-root"}), (function(){ try{ setTimeout(function(){ try{ if(window.renderFav) window.renderFav(); }catch(e){} },0); }catch(e){} return null; })()]}) ,e==="khatma"&&h("div",{id:"khatma-root-v9",className:"animate-fadeIn space-y-6"}),e==="hifz"&&h("div",{id:"hifz-root-v1",className:"animate-fadeIn space-y-6"}),e==="settings"&&h("div",{className:"animate-fadeIn space-y-4 max-w-2xl",style:{fontFamily:"'Tajawal', sans-serif"},children:[h("div",{className:"rounded-2xl px-4 py-3",style:{background:"var(--g-tab-header-bg)",color:"var(--g-tab-header-text)",border:"1px solid var(--g-tab-header-bg)",boxShadow:"0 4px 12px rgba(0,0,0,0.12)"},children:[h("h2",{className:"text-xl font-bold flex items-center gap-3",style:{fontFamily:"'Amiri', serif",color:"var(--g-tab-header-text)"},children:[s(ar,{className:"w-5 h-5",style:{color:"var(--g-tab-header-text)"}})," الإعدادات والمظهر"]})]}),h("div",{className:"space-y-3",children:[
+        ]})]}),e==="fav"&&h("div",{className:"animate-fadeIn p-0",children:[s("div",{id:"fav-v6-root"}), (function(){ try{ setTimeout(function(){ try{ if(window.renderFav) window.renderFav(); }catch(e){} },0); }catch(e){} return null; })()]}) ,h("div",{className:"animate-fadeIn space-y-6",style:{display:e==="khatma"?"":"none"},children:[s("div",{id:"khatma-root-v9"})]}),e==="hifz"&&h("div",{id:"hifz-root-v1",className:"animate-fadeIn space-y-6"}),e==="settings"&&h("div",{className:"animate-fadeIn space-y-4 max-w-2xl",style:{fontFamily:"'Tajawal', sans-serif"},children:[h("div",{className:"rounded-2xl px-4 py-3",style:{background:"var(--g-tab-header-bg)",color:"var(--g-tab-header-text)",border:"1px solid var(--g-tab-header-bg)",boxShadow:"0 4px 12px rgba(0,0,0,0.12)"},children:[h("h2",{className:"text-xl font-bold flex items-center gap-3",style:{fontFamily:"'Amiri', serif",color:"var(--g-tab-header-text)"},children:[s(ar,{className:"w-5 h-5",style:{color:"var(--g-tab-header-text)"}})," الإعدادات والمظهر"]})]}),h("div",{className:"space-y-3",children:[
 h("div",{className:"rounded-2xl overflow-hidden border transition-all",style:{background:g.card,border:`1px solid ${g.border}20`},children:[h("button",{onClick:()=>{var _n=oA==="hints"?null:"hints"; sOA(_n); if(_n==="hints" && window.refreshNotifBtnState) window.refreshNotifBtnState();},className:"w-full flex items-center justify-between p-4 text-right hover:bg-black/[0.02] transition",children:[h("div",{className:"flex items-center gap-3",children:[s("span",{className:"w-5 h-5",style:{color:g.basmala},children:"💡"}),h("div",{className:"text-right",children:[s("div",{className:"font-bold text-sm flex items-center gap-2",children:["الإشعارات والتعليمات"]}),s("div",{className:"text-[11px] opacity-60",children:"تفعيل الإشعارات وإدارة التلميحات"})]})]}),s("div",{className:`w-8 h-8 rounded-full flex items-center justify-center transition-all ${oA==="hints"?"rotate-180":""}`,style:{background:oA==="hints"?g.accent:`color-mix(in srgb, ${g.text} 8%, transparent)`,color:oA==="hints"?g.accentText:g.text},children:s("span",{className:"text-xs",children:"▼"})})]}),oA==="hints"&&h("div",{id:"hints-acc-body",className:"p-5 border-t space-y-3",style:{borderColor:`${g.border}20`,background:`${g.bg}`},children:[h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"الإشعارات"}),s("div",{id:"notif-permission-hint",className:"text-[11px] opacity-60",children:"تفعيل تذكير الورد"})]}),s("button",{id:"notif-permission-btn",onClick:()=>{if(window.askNotificationPermission)window.askNotificationPermission();},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"🔔 تفعيل الإشعارات"})]}),h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح التنقل بين الأوضاع"}),s("div",{className:"text-[11px] opacity-60",children:"إصبعين للتبديل بين المتصل والكتاب"})]}),s("button",{onClick:()=>{if(window.HintsSystem)window.HintsSystem.open('modes');},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح التنقل داخل الكتاب"}),s("div",{className:"text-[11px] opacity-60",children:"سحب بإصبع للتنقل بين الصفحات"})]}),s("button",{onClick:()=>{if(window.HintsSystem)window.HintsSystem.open('book');},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),h("div",{className:"grid grid-cols-2 gap-2",children:[s("button",{onClick:()=>{try{localStorage.removeItem('mushaf-hints-never-show-v8');localStorage.removeItem('mushaf-hint-nav-seen-v8');localStorage.removeItem('mushaf-hint-book-seen-v8');}catch(e){}},className:"py-3 rounded-xl text-xs font-bold border  hover:bg-[color-mix(in_srgb,var(--g-border)_10%,transparent)]",style:{borderColor:`${g.border}30`},children:"↺ إعادة تفعيل"}),s("button",{onClick:()=>{try{localStorage.setItem('mushaf-hints-never-show-v8','1');}catch(e){}},className:"py-3 rounded-xl text-xs font-bold border ",style:{borderColor:`${g.border}20`},children:"إيقاف البداية"})]})]})]}),
 h("div",{className:"rounded-2xl overflow-hidden border transition-all",style:{background:g.card,border:`1px solid ${g.border}20`,borderColor:oA==="bg"?g.border:`${g.border}20`},children:[h("button",{onClick:()=>sOA(oA==="bg"?null:"bg"),className:"w-full flex items-center justify-between p-4 text-right hover:bg-black/[0.02] transition",children:[h("div",{className:"flex items-center gap-3",children:[s(_n,{className:"w-5 h-5",style:{color:g.basmala}}),h("div",{className:"text-right",children:[s("div",{className:"font-bold text-sm",children:"الخلفية والمظهر"}),s("div",{className:"text-[11px] opacity-60",children:V==="ivory"?"مخطوطة فاتحة":V==="dark"?"ليلي داكن":V==="emerald"?"أخضر ملكي":V==="ottoman"?"أزرق ملكي":V==="gold"?"ذهبي ملكي":V==="brown"?"بني ملكي":V==="midnight"?"ليلي ملكي":"بيج دافئ"})]})]}),s("div",{className:`w-8 h-8 rounded-full flex items-center justify-center transition-all ${oA==="bg"?"rotate-180":""}`,style:{background:oA==="bg"?g.accent:`color-mix(in srgb, ${g.text} 8%, transparent)`,color:oA==="bg"?g.accentText:g.text},children:s("span",{className:"text-xs",children:"▼"})})]}),oA==="bg"&&h("div",{className:"p-5 border-t animate-fadeIn",style:{borderColor:`${g.border}20`,background:`${g.bg}`},children:[s("div",{className:"flex flex-col gap-3 w-full",children:[{id:"ivory",label:"مخطوطة فاتحة",bg:"#FFFBEB",desc:"قراءة نهارية"},{id:"dark",label:"ليلي داكن",bg:"#0A1F1A",desc:"راحة للعين"},{id:"emerald",label:"أخضر ملكي",bg:"#0F3D2E",desc:"فاخر"},{id:"ottoman",label:"أزرق ملكي",bg:"#1A2F4A",desc:"ملكي"},{id:"gold",label:"ذهبي ملكي",bg:"#F9E79F",desc:"دافئ"},{id:"brown",label:"بني ملكي",bg:"#2D1B14",desc:"خشبي"},{id:"midnight",label:"ليلي ملكي",bg:"#0A0E1A",desc:"ملكي داكن"},{id:"sepia",label:"بيج دافئ",bg:"#F5E6D3",desc:"ورقي"}
 ]
@@ -8790,6 +8791,15 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
   }
   let state=init();
   function getKhatmiyaActive(){ return state.list.find(x=>x.id===state.activeId) || state.list[0]; }
+  // مصدر واحد للثيم بكل زراعة: قراءة وحدة من getUserSettings، بتنحسب مرة وحدة، وبتمشي مع البيانات لكل الأقسام بنفس التمريرة المتزامنة. مش كاش عبر الزمن: كل updateKhatmiyaAll() جديدة بتقرا من المصدر من جديد، فالثيم الجديد ما بينحجب.
+  function getKhatmiyaThemeCtx(){
+    let _s=null;
+    try{ _s=(typeof getUserSettings==='function' ? getUserSettings() : null) || null; }catch(e){ _s=null; }
+    if(!_s) _s={g:(window.THEME_DEFAULTS?window.THEME_DEFAULTS.ivory:{bg:'#FFFBEB',card:'#FFFFFF',border:'#D4AF37',text:'#1A1A1A'}), textColorValue:'black', themeName:'ivory', theme:'ivory'};
+    let _g=_s.g||{bg:'#FFFBEB',card:'#FFFFFF',border:'#D4AF37',text:'#1A1A1A'};
+    let _text=(typeof window.getCleanTextColor==='function' ? window.getCleanTextColor(_s.themeName||_s.theme||'ivory', _s.textColorValue||_s.textColor||'black') : (_s.textColorValue||_g.text||'#1A1A1A'));
+    return { s:_s, g:_g, text:_text, card:_g.card||'#FFFFFF', bg:_g.bg||'#FFFBEB', border:_g.border||'#D4AF37', accent:_g.accent };
+  }
   
   // Get Quran page text from N_ array - FIXED v10 - uses real DB
     // Get Quran page text - v25 - علاماتك الأصلية جنب أول آية + سريع
@@ -8953,12 +8963,10 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
       return (0.299*c.r + 0.587*c.g + 0.114*c.b)/255;
     }
     let isDark = luminance(_bg) < 0.5;
-    let adaptiveCardBg = _card;
     let adaptiveText = _text;
     let headerBg = 'var(--g-tab-header-bg)';
     let headerTextColor = 'var(--g-tab-header-text)';
     let headerSubColor = headerTextColor;
-    let pagesWrapBg = _card;
     
     ui.innerHTML=`
       <div id="khatma-header-title" style="display:flex;align-items:center;gap:12px;margin-bottom:4px;padding:14px 16px;background:${headerBg};border:1px solid ${_border}33;border-radius:16px;box-shadow:0 4px 12px rgba(0,0,0,0.12);">
@@ -8969,7 +8977,7 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
         </div>
         <div style="width:8px;height:8px;border-radius:50%;background:${_border};box-shadow:0 0 8px ${_border}80"></div>
       </div>
-      <div id="chips-wrap" style="background:${adaptiveCardBg}; border:1px solid ${_border}4D; border-radius:14px; padding:8px 10px; backdrop-filter:blur(4px);">
+      <div id="chips-wrap" style="background:var(--g-card); border:1px solid var(--g-border); border-radius:14px; padding:8px 10px; backdrop-filter:blur(4px);">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; background:var(--g-section-header-bg); color:var(--g-section-header-text); padding:8px 12px; border-radius:10px;">
           <div style="font-weight:bold; font-size:11px;">📚 ختماتي (<span id="khatma-count">${state.list.length}</span>/5)</div>
           <button id="btn-new-khatma-v9" style="background:var(--g-btn-bg); color:var(--g-btn-text); border:1px solid var(--g-btn-border); padding:4px 10px; border-radius:16px; font-size:9px; font-weight:bold; cursor:pointer;">+ جديدة</button>
@@ -8978,7 +8986,7 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
       </div>
       <div id="khatma-main-card"></div>
       <div id="khatma-ward-card"></div>
-      <div id="khatma-pages-wrap" style="background:${pagesWrapBg}; border:1px solid ${_border}33; border-radius:14px; padding:10px;">
+      <div id="khatma-pages-wrap" style="background:var(--g-card); border:1px solid var(--g-border); border-radius:14px; padding:10px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; background:var(--g-section-header-bg); color:var(--g-section-header-text); padding:8px 12px; border-radius:10px;">
           <div style="font-weight:bold; font-size:12px;">شبكة الصفحات</div>
           <div id="pages-progress-text" style="font-size:10px; opacity:0.6;"></div>
@@ -9329,7 +9337,8 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
     document.getElementById('reader-close').onclick=closeKhatmiyaReader;
     document.getElementById('reader-btn-back').onclick=closeKhatmiyaReader;
     
-    updateKhatmiyaAll();
+    // الهيكل قرا الثيم مرة وحدة فوق، منمرر نفس القراءة للأقسام، بلا قراءة تانية
+    updateKhatmiyaAll({ s:_s, g:_g, text:_text, card:_card, bg:_bg, border:_border, accent:_g.accent });
     return true;
   }
   
@@ -9375,23 +9384,26 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
     document.body.style.overflow='';
   }
   
-  function updateKhatmiyaAll(){
-    updateKhatmiyaChips();
-    updateKhatmiyaMainCard();
-    updateKhatmiyaWardCard();
-    updateKhatmiyaPagesGrid();
+  function updateKhatmiyaAll(_ctx){
+    let _themeCtx=_ctx||getKhatmiyaThemeCtx();
+    updateKhatmiyaChips(_themeCtx);
+    updateKhatmiyaMainCard(_themeCtx);
+    updateKhatmiyaWardCard(_themeCtx);
+    updateKhatmiyaPagesGrid(_themeCtx);
     let c=document.getElementById('khatma-count'); if(c) c.textContent=state.list.length;
   }
   
-  function updateKhatmiyaChips(){
+  function updateKhatmiyaChips(_ctx){
     let chips=document.getElementById('khatma-chips-v9'); if(!chips) return;
     chips.innerHTML='';
     chips.style.gridTemplateColumns=state.list.length<=3?`repeat(${state.list.length},1fr)`:'repeat(5,1fr)';
+    // الثيم مرة وحدة قبل اللوب، مش كل تشيب
+    let _ctxC=_ctx||getKhatmiyaThemeCtx(); let _card_c=_ctxC.card; let _text_c=_ctxC.text; let _accent_c=_ctxC.accent;
     state.list.forEach(k=>{
       let isActive=k.id===state.activeId;
       let prog=Math.round((k.readPages.length/604)*100);
       let div=document.createElement('div');
-      let _s_c=(()=>{try{return getUserSettings();}catch(e){return {g:{card:'#FFFFFF',text:'#111',border:'#D4AF37'},textColorValue:'#111',themeName:'ivory',theme:'ivory'};}})(); let _card_c=_s_c.g.card; let _text_c=(typeof window.getCleanTextColor==='function' ? window.getCleanTextColor(_s_c.themeName||_s_c.theme||'ivory', _s_c.textColorValue||_s_c.textColor||'black') : (_s_c.textColorValue||_s_c.g.text)); let _accent_c=_s_c.g.accent; div.style.cssText=`position:relative; background:${isActive?`linear-gradient(135deg,var(--g-accent)18, ${_card_c})`:_card_c}; border:${isActive?'1.5px solid '+_accent_c:'1px solid '+_accent_c+'33'}; border-radius:10px; padding:6px 3px; cursor:pointer; text-align:center; min-height:46px; display:flex; flex-direction:column; justify-content:center; color:${_text_c}; ${isActive?'box-shadow:0 2px 8px color-mix(in srgb, var(--g-accent) 20%, transparent)':''}`;
+      div.style.cssText=`position:relative; background:${isActive?`linear-gradient(135deg,var(--g-accent)18, ${_card_c})`:_card_c}; border:${isActive?'1.5px solid '+_accent_c:'1px solid '+_accent_c+'33'}; border-radius:10px; padding:6px 3px; cursor:pointer; text-align:center; min-height:46px; display:flex; flex-direction:column; justify-content:center; color:${_text_c}; ${isActive?'box-shadow:0 2px 8px color-mix(in srgb, var(--g-accent) 20%, transparent)':''}`;
       div.innerHTML=`<div style="display:flex; align-items:center; gap:3px; justify-content:center;"><div style="width:6px; height:6px; border-radius:50%; background:var(--g-accent);"></div><div style="font-weight:bold; font-size:9px; max-width:52px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${k.name}</div></div><div style="font-size:7.5px; opacity:0.6; margin-top:3px;">${k.readPages.length}/604</div><div style="margin-top:4px; width:100%; height:3px; background:rgba(0,0,0,0.08); border-radius:2px; overflow:hidden;"><div style="height:100%; width:${prog}%; background:var(--g-accent);"></div></div><div style="font-size:7px; margin-top:2px; font-weight:bold; color:var(--g-accent);">${prog}%</div>`;
       div.onclick=()=>{
         if(k.id===state.activeId) return;
@@ -9407,14 +9419,15 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
     });
   }
   
-  function updateKhatmiyaMainCard(){
+  function updateKhatmiyaMainCard(_ctx){
     let el=document.getElementById('khatma-main-card'); if(!el) return;
     let k=getKhatmiyaActive(); if(!k) return;
     let prog=Math.round((k.readPages.length/604)*100);
     let remaining=604-k.readPages.length;
-    let _s_w=(()=>{try{return getUserSettings();}catch(e){return {g:{card:'#FFFBEB',text:'#111',border:'#D4AF37',bg:'#FFFBEB'},textColorValue:'#111',themeName:'ivory',theme:'ivory'};}})();
+    // الثيم جاي مع البيانات: قراءة وحدة، بلا 3 قراءات جوا القالب، وبلا قراءة ميتة
+    let _ctxM=_ctx||getKhatmiyaThemeCtx(); let _cardM=_ctxM.card; let _borderM=_ctxM.border; let _textM=_ctxM.text;
     el.innerHTML=`
-      <div style="background:${(()=>{try{let _s=getUserSettings();return _s.g.card;}catch(e){return 'white';}})()}; border:1px solid ${(()=>{try{let _s=getUserSettings();return _s.g.border+'33';}catch(e){return 'var(--g-opt-border)';}})()}; border-radius:16px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,0.05); color:${(()=>{try{let _s=getUserSettings();return (typeof window.getCleanTextColor==='function'?window.getCleanTextColor(_s.themeName||_s.theme||'ivory', _s.textColorValue||_s.textColor||'black'):_s.g.text);}catch(e){return '#111';}})()};">
+      <div style="background:${_cardM}; border:1px solid ${_borderM+'33'}; border-radius:16px; padding:14px; box-shadow:0 1px 3px rgba(0,0,0,0.05); color:${_textM};">
         <div style="display:flex; justify-content:space-between; gap:8px;">
           <div style="flex:1;">
             <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
@@ -9650,7 +9663,7 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
       modal.onclick=(e)=>{ if(e.target.id==='rollback-modal') modal.style.display='none'; };
     }
     
-  function updateKhatmiyaWardCard(){
+  function updateKhatmiyaWardCard(_ctx){
     let el=document.getElementById('khatma-ward-card'); if(!el) return;
     let k=getKhatmiyaActive(); if(!k) return;
     let al=Math.ceil(604/k.days);
@@ -9661,10 +9674,9 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
     let groupPages=[]; for(let p=startPage; p<=endPage; p++) groupPages.push(p);
     let readInGroup=groupPages.filter(p=>k.readPages.includes(p)).length;
     
-    let _s_w=(()=>{try{return getUserSettings();}catch(e){return {g:{card:'#FFFBEB',text:'#111',border:'#D4AF37',bg:'#FFFBEB'},textColorValue:'#111',themeName:'ivory',theme:'ivory'};}})();
-    let _g_w=_s_w.g||{card:'#FFFBEB',text:'#111',border:'#D4AF37',bg:'#FFFBEB'};
-    let _text_w=(typeof window.getCleanTextColor==='function'?window.getCleanTextColor(_s_w.themeName||_s_w.theme||'ivory', _s_w.textColorValue||_s_w.textColor||'black'):_g_w.text);
-    let _card_w=_g_w.card; let _border_w=_g_w.border; let _bg_w=_g_w.bg;
+    // الثيم جاي مع البيانات، مش قراءة جديدة
+    let _ctxW=_ctx||getKhatmiyaThemeCtx(); let _g_w=_ctxW.g; let _text_w=_ctxW.text;
+    let _card_w=_ctxW.card; let _border_w=_ctxW.border; let _bg_w=_ctxW.bg;
     el.style.cssText=`background:${_card_w}; border:1px solid ${_border_w}33; border-radius:14px; padding:12px; color:${_text_w};`;
     el.innerHTML=`
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
@@ -9932,8 +9944,8 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
       }catch(e){}
       let isRead=k.readPages.includes(p); var _cardFP=[p,isLazy?'1':'0',isRead?'1':'0',JSON.stringify(liveSettings),fontFamily,fontSize,lineHeight,textAlign,wordSpacing,textColor,themeCard,themeBorder,themeText,liveTextColor].join('|'); if(_cardHTMLCache[_cardFP]){ var _tmp=document.createElement('div'); _tmp.innerHTML=_cardHTMLCache[_cardFP]; return _tmp.firstChild; } let card=document.createElement('div'); card.className='quran-page-card mushaf-continuous-clone'; card.dataset.page=p; card.dataset.loaded=isLazy?'0':'1'; card.style.cssText=`background:${liveThemeCard}; border-radius:16px; padding:16px; box-shadow:0 2px 12px rgba(0,0,0,0.06); border:${isRead?'1px solid #A7F3D0':`1px solid ${liveThemeBorder}33`}; position:relative; overflow:hidden; min-height:180px;`; if(isLazy){card.innerHTML=`<div style="position:absolute; top:8px; left:8px; background:var(--g-border); color:var(--card-bg, #fff); font-size:9px; padding:3px 8px; border-radius:10px; font-weight:bold;">ص ${p}</div><div style="display:flex; flex-direction:column; align-items:center; justify-content:center; padding:40px 20px; gap:8px;"><div style="width:28px; height:28px; border:3px solid #E5E7EB; border-top-color:var(--g-border); border-radius:50%; animation:spin 0.8s linear infinite;"></div><div style="font-size:11px; opacity:0.5;">جاري تحميل ص ${p}...</div></div>`;} else {let text=getPageText(p); if(!text){card.innerHTML=`<div style="position:absolute; top:8px; left:8px; background:var(--g-border); color:var(--card-bg, #fff); font-size:9px; padding:3px 8px; border-radius:10px; font-weight:bold;">ص ${p}</div><div style="text-align:center; padding:24px 12px; background:#FEF2F2; border-radius:10px; margin-top:28px;"><div style="font-size:12px; color:#DC2626;">⚠️ الصفحة ${p}</div><button class="retry-btn" data-page="${p}" style="margin-top:8px; background:var(--g-btn-bg); color:var(--g-btn-text); border:1px solid var(--g-btn-border); padding:6px 12px; border-radius:8px; font-size:10px; cursor:pointer;">إعادة محاولة</button></div>`;} else {card.innerHTML=`<div style="position:absolute; top:8px; left:8px; background:var(--g-border); color:var(--card-bg, #fff); font-size:9px; padding:3px 8px; border-radius:10px; font-weight:bold;">ص ${p} ${isRead?'✓':''}</div><div class="page-text" data-mushaf-text style="font-family:${liveFontFamily}; font-size:${liveFontSize}px; line-height:${liveLineHeight}; text-align:${liveTextAlign}; word-spacing:${liveWordSpacing}px; color:${liveTextColor}; margin-top:28px;">${text}</div>`;}} if(_cardHTMLCacheKeys.length>=60){ delete _cardHTMLCache[_cardHTMLCacheKeys.shift()]; } _cardHTMLCache[_cardFP]=card.outerHTML; _cardHTMLCacheKeys.push(_cardFP); return card;}
     for(let p=startPage; p<=endPage; p++){container.appendChild(buildCard(p, false));}
-    overlay.style.display='flex'; overlay.style.background=themeBg; document.body.style.overflow='hidden'; scrollContainer.scrollTop=0;
     let styleEl2=document.getElementById('reader-dynamic-theme'); if(!styleEl2){styleEl2=document.createElement('style'); styleEl2.id='reader-dynamic-theme'; document.head.appendChild(styleEl2);} styleEl2.textContent=`#reader-scroll-container{background:${themeBg} !important;} .quran-page-card{background:${themeCard} !important; border-color:${themeBorder}33 !important;} .quran-page-card .page-text{color:${ayahTextColor||textColor} !important;} #reader-pages-container{max-width:600px; margin:0 auto; padding:16px; display:flex; flex-direction:column; gap:20px;} /* أرقام بين قوسين بقارئ ورد الختمية فقط - لا تؤثر على أرقام المتصل والأفقي بتبويب المصحف */ /* [GOLD CIRCLE LIKE CONTINUOUS] */ #khatmiya-mushaf-overlay .khatmiya-ayah-num{display:inline-flex !important; align-items:center !important; justify-content:center !important; min-width:28px !important; width:32px !important; height:32px !important; border-radius:50% !important; background:var(--g-ayah-num-bg, var(--g-accent)) !important; border:1px solid var(--g-border) !important; color:var(--g-ayah-num-text, var(--g-accent-text)) !important; font-size:13px !important; font-weight:700 !important; margin:0 4px !important; box-shadow:none !important; vertical-align:middle !important; font-family:'Amiri', serif !important;}`;
+    overlay.style.display='flex'; overlay.style.background=themeBg; document.body.style.overflow='hidden'; scrollContainer.scrollTop=0;
     function loadLazyPage(card){if(card.dataset.loaded==='1') return; let p=parseInt(card.dataset.page); let text=getPageText(p); if(!text){card.innerHTML=`<div style="position:absolute; top:8px; left:8px; background:var(--g-border); color:var(--card-bg, #fff); font-size:9px; padding:3px 8px; border-radius:10px; font-weight:bold;">ص ${p}</div><div style="text-align:center; padding:24px 12px; background:#FEF2F2; border-radius:10px; margin-top:28px;"><div style="font-size:12px; color:#DC2626;">⚠️ الصفحة ${p}</div></div>`;} else {card.innerHTML=`<div style="position:absolute; top:8px; left:8px; background:var(--g-border); color:var(--card-bg, #fff); font-size:9px; padding:3px 8px; border-radius:10px; font-weight:bold;">ص ${p}</div><div class="page-text" data-mushaf-text style="font-family:${liveFontFamily}; font-size:${liveFontSize}px; line-height:${liveLineHeight}; text-align:${liveTextAlign}; word-spacing:${liveWordSpacing}px; color:${liveTextColor}; margin-top:28px;">${text}</div>`;} card.dataset.loaded='1'; applyTajweedStyle();}
     container.onclick=(e)=>{if(e.target.classList.contains('retry-btn')){let card=e.target.closest('.quran-page-card'); if(card){loadLazyPage(card);}}};
     function markCurrentWardAsRead(){let toAdd=[]; for(let p=startPage; p<=endPage; p++){ if(!k.readPages.includes(p)) toAdd.push(p); } if(toAdd.length>0){k.readPages=[...k.readPages, ...toAdd].sort((a,b)=>a-b); saveMulti(state.list, state.activeId); saveSingle(k); updateKhatmiyaAll();}}
@@ -9997,9 +10009,11 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
       document.getElementById('reader-btn-exit-no-count').onclick=()=>{ closeKhatmiyaReader(); };
       document.getElementById('reader-close').onclick=()=>{ closeKhatmiyaReader(); };
     }
+    // اذا المحتوى قصير وما فيه سكرول، اظهر ازرار النهاية فورا - نفس شرط onscroll، بلا مستمع جديد
+    try{ if(scrollContainer.scrollHeight - scrollContainer.clientHeight <= 80){ document.getElementById('reader-end').style.display='block'; } }catch(e){}
   }
 
-  function updateKhatmiyaPagesGrid(){
+  function updateKhatmiyaPagesGrid(_ctx){
     let grid=document.getElementById('khatma-pages-grid');
     let txt=document.getElementById('pages-progress-text');
     if(!grid) return;
@@ -10011,24 +10025,19 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
     let endPage=Math.min(604, startPage+al-1);
     if(txt) txt.textContent=`ص ${startPage} إلى ${endPage} (${al} صفحة) - ${readCount}/604`;
     grid.innerHTML='';
+    // الثيم مرة وحدة قبل اللوب، مش كل صفحة: نفس القراءة لكل الصفحات، ونفس لون النص الأصلي
+    let _ctxP=_ctx||getKhatmiyaThemeCtx(); let _card2=_ctxP.card; let _text2=_ctxP.g.text||_ctxP.s.textColorValue||'#3E2723'; let _border2=_ctxP.border;
+    let _isDarkPages=false; try{ let _h=_card2.replace('#',''); if(_h.length===3) _h=_h.split('').map(c=>c+c).join(''); let _r=parseInt(_h.substr(0,2),16), _gg=parseInt(_h.substr(2,2),16), _bb=parseInt(_h.substr(4,2),16); _isDarkPages=(0.299*_r+0.587*_gg+0.114*_bb)/255<0.5; }catch(e){}
     for(let p=startPage; p<=endPage; p++){
       let isRead=k.readPages.includes(p);
       let btn=document.createElement('button');
       btn.textContent=`${isRead?'✓ ':''}ص ${p}`;
-      let _s2 = typeof getUserSettings==='function' ? getUserSettings() : {g:{card:'#FFFFFF',text:'#111',border:'#D4AF37'}};
-      let _g2 = _s2.g || {card:'#FFFFFF',text:'#111',border:'#D4AF37'};
-      let _card2 = _g2.card || '#FFFFFF';
-      let _text2 = _g2.text || _s2.textColorValue || '#3E2723';
-      let _border2 = _g2.border || '#D4AF37';
       let btnBg = isRead ? (_card2+'EE') : _card2;
       let btnColor = isRead ? _text2 : _text2;
       let btnBorder = isRead ? '#10B981' : _border2;
       if(isRead){
-        try{
-          let isDark2 = (function(h){ h=h.replace('#',''); if(h.length===3) h=h.split('').map(c=>c+c).join(''); let r=parseInt(h.substr(0,2),16), g=parseInt(h.substr(2,2),16), b=parseInt(h.substr(4,2),16); return (0.299*r+0.587*g+0.114*b)/255 <0.5; })(_card2);
-          btnBg = isDark2 ? 'rgba(16,185,129,0.15)' : '#ECFDF5';
-          btnColor = isDark2 ? '#6EE7B7' : '#065F46';
-        }catch(e){}
+        btnBg = _isDarkPages ? 'rgba(16,185,129,0.15)' : '#ECFDF5';
+        btnColor = _isDarkPages ? '#6EE7B7' : '#065F46';
       }
       btn.style.cssText=`padding:10px 4px; border-radius:10px; font-size:11px; font-weight:bold; border:1.5px solid ${btnBorder}; background:${btnBg}; color:${btnColor}; cursor:pointer; transition:all 0.2s; position:relative;`;
       btn.onmouseenter=()=>{ if(!isRead) btn.style.transform='translateY(-1px)'; btn.style.boxShadow='0 2px 8px rgba(0,0,0,0.1)'; };
@@ -10037,24 +10046,8 @@ h("div",{className:"rounded-2xl p-4",style:{background:g.card,border:`1px solid 
       grid.appendChild(btn);
     }
   }
-  try{ renderKhatmiya(); }catch(e){}  try{ if(!window._khatmiyaThemeListener){ window._khatmiyaThemeListener=true; window.addEventListener('mushaf-settings-changed', function(){ try{ renderKhatmiya(); }catch(e){} }); } }catch(e){} 
-  // ✅ v16: حذف interval 100ms×150 - صار Observer بدل polling
-  try{
-    var khatmObs = new MutationObserver(function(){
-      try{
-        if(!document.getElementById('multi-khatma-ui-v9')){
-          if(renderKhatmiya()) khatmObs.disconnect();
-        } else {
-          khatmObs.disconnect();
-        }
-      }catch(e){}
-    });
-    khatmObs.observe(document.body, {childList:true, subtree:true});
-    setTimeout(function(){ try{khatmObs.disconnect();}catch(e){} }, 20000);
-  }catch(e){}
-  document.addEventListener('click', ()=>{
-    setTimeout(()=>{ try{ if(!document.getElementById('multi-khatma-ui-v9')) renderKhatmiya(); }catch(e){} }, 200);
-  });
+  try{ if(!window._khatmiyaThemeListener){ window._khatmiyaThemeListener=true; window.addEventListener('mushaf-settings-changed', function(){ try{ renderKhatmiya(); }catch(e){} }); } }catch(e){}
+  try{ window.renderKhatmiya = renderKhatmiya; }catch(e){}
   void 0;
 })();
 </script>
@@ -17421,6 +17414,17 @@ document.addEventListener('gestureend', function(e){ e.preventDefault(); });
 #toast-no{background:color-mix(in srgb, var(--g-bg) 85%, transparent);color:var(--g-text);border:1.5px solid color-mix(in srgb, var(--g-border) 30%, transparent) !important;}
 #toast-page{background:color-mix(in srgb, var(--g-bg) 85%, transparent);color:var(--g-text);border:1.5px solid color-mix(in srgb, var(--g-border) 35%, transparent) !important;}
 #toast-surah{background:linear-gradient(135deg,var(--g-basmala,var(--g-btn-bg)),var(--g-border));color:var(--g-card);}
+</style>
+<style id="reader-safe-area-top">
+/* [SAFE-AREA-TOP] هيدر قرّاء المفضلة والحفظ والختمية + وضع التركيز: ينزل لتحت شريط الحالة. مكان واحد لكل القرّاء، بلا لمس الـ inline styles المتفرقة. */
+#khatmiya-mushaf-overlay > div:first-child,
+#mofadala-mushaf-overlay > div:first-child,
+#hifz-reader-v4 > div:first-child{
+  padding:calc(8px + env(safe-area-inset-top, 0px)) 10px 8px 10px !important;
+}
+#hifz-focus-overlay > div:first-child{
+  padding:calc(12px + env(safe-area-inset-top, 0px)) 16px 12px 16px !important;
+}
 </style>
 <div id="luxury-pill">
 <div id="luxury-pill-progress"><div id="luxury-pill-progress-fill"></div></div>
