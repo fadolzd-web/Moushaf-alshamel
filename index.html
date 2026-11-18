@@ -1480,8 +1480,27 @@ window.HIZB_MARKERS_36 = {
       if(a2 && a2.ok){ var fonts = (a2.data.fonts || a2.data); if(Array.isArray(fonts)) applyFonts(fonts); }
       if(a3 && a3.ok){ window.QURAN_ROOTS = a3.data.roots || a3.data; }
       if(a4 && a4.ok){ window.QURAN_TOPICS_500 = a4.data.topics || a4.data; }
-      window.MIZAN = { bayan: (a5 && a5.ok) ? a5.data : null, riwayi: (a6 && a6.ok) ? a6.data : null, akhar: (a7 && a7.ok) ? a7.data : null, index: (a8 && a8.ok) ? a8.data : null, topics: (a9 && a9.ok) ? a9.data : null };
-      if(a8 && a8.ok){ window.MIZAN_UNIFIED = { byRange: (a8.data && a8.data.byRange) || {}, buhuth: (a8.data && a8.data.buhuth) || [], loaded: true, loading: false }; }
+      function unwrapMizan(d){
+        if(!d) return null;
+        if(Array.isArray(d)) return d;
+        if(d.byRange || d.buhuth) return d;
+        if(d.data){
+          if(Array.isArray(d.data)) return d.data;
+          if(d.data.byRange || d.data.buhuth) return d.data;
+          if(d.data.data){
+            if(Array.isArray(d.data.data)) return d.data.data;
+            if(d.data.data.byRange || d.data.data.buhuth) return d.data.data;
+          }
+        }
+        return d;
+      }
+      var _mBayan = unwrapMizan((a5 && a5.ok) ? a5.data : null);
+      var _mRiwayi = unwrapMizan((a6 && a6.ok) ? a6.data : null);
+      var _mAkhar = unwrapMizan((a7 && a7.ok) ? a7.data : null);
+      var _mIndex = unwrapMizan((a8 && a8.ok) ? a8.data : null);
+      var _mTopics = unwrapMizan((a9 && a9.ok) ? a9.data : null);
+      window.MIZAN = { bayan: _mBayan, riwayi: _mRiwayi, akhar: _mAkhar, index: _mIndex, topics: _mTopics };
+      if(_mIndex){ window.MIZAN_UNIFIED = { byRange: _mIndex.byRange || {}, buhuth: _mIndex.buhuth || [], loaded: true, loading: false }; }
       if(pagesOk && structOk){
         window.MushafData.ready = true;
         window.MushafData.error = null;
@@ -13255,6 +13274,10 @@ function needsFullRebuild(oldS, newS){
       if(existing) return existing.querySelector('[data-page="'+centerPage+'"]') || null;
       return null;
     }
+    var _exW=document.getElementById('same-continuous-wrapper');
+    if(_exW && _exW.querySelector('[data-page="'+centerPage+'"]') && _exW.querySelectorAll('.mushaf-continuous-clone').length>0 && _exW.style.display!=='none'){
+      return _exW.querySelector('[data-page="'+centerPage+'"]');
+    }
     _isBuilding=true;
     var w=ensureWrapper();
     if(!w || !window._buildContinuousCard){ _isBuilding=false; return null; }
@@ -13300,13 +13323,18 @@ function needsFullRebuild(oldS, newS){
         if(gen!==_buildGen){ _filling=false; return; }
         if(!document.contains(w)){ _filling=false; return; }
         // Missing card above: prepend with scroll compensation (same as loadMore(-1))
+        if(loading){ _fillTimer=setTimeout(step, 50); return; }
         if(firstLoaded>fullStart){
           var p=firstLoaded-1;
-          var prevH=w.scrollHeight;
+          var _anchor2=w.querySelector('.mushaf-continuous-clone');
+          var _anchorTop2=_anchor2 ? _anchor2.getBoundingClientRect().top : 0;
           var c=buildCard(p);
           if(c){ w.insertBefore(c, sentinelTop.nextSibling); firstLoaded=p; try{ if(visibleObserver) visibleObserver.observe(c); }catch(e){} }
-          var diff=w.scrollHeight-prevH;
-          if(diff){ window._isProgrammaticJump=true; window.scrollTo(0, window.scrollY+diff); setTimeout(function(){ window._isProgrammaticJump=false; }, 150); }
+          if(_anchor2){
+            var _newTop2=_anchor2.getBoundingClientRect().top;
+            var _delta2=_newTop2-_anchorTop2;
+            if(Math.abs(_delta2)>2){ window._isProgrammaticJump=true; window.scrollBy(0, _delta2); setTimeout(function(){ window._isProgrammaticJump=false; }, 150); }
+          }
           _fillTimer=setTimeout(step, 0);
           return;
         }
@@ -13353,7 +13381,8 @@ function needsFullRebuild(oldS, newS){
         try{ setTimeout(function(){ if(typeof refreshMarks==='function') refreshMarks(); }, 60); }catch(e){}
       }
     } else {
-      var prevHeight=w.scrollHeight;
+      var _anchor = w.querySelector('.mushaf-continuous-clone');
+      var _anchorTop = _anchor ? _anchor.getBoundingClientRect().top : 0;
       var frag2=document.createDocumentFragment(); var loaded2=0;
       var toLoad=Math.min(10, firstLoaded-1);
       var newCards2=[];
@@ -13361,9 +13390,11 @@ function needsFullRebuild(oldS, newS){
       if(loaded2>0){
         w.insertBefore(frag2, sentinelTop.nextSibling);
         firstLoaded-=loaded2;
-        var newHeight=w.scrollHeight;
-        var diff=newHeight-prevHeight;
-        window._isProgrammaticJump=true; window.scrollTo(0, window.scrollY + diff); setTimeout(function(){ window._isProgrammaticJump=false; }, 150);
+        if(_anchor){
+          var _newTop=_anchor.getBoundingClientRect().top;
+          var _delta=_newTop-_anchorTop;
+          if(Math.abs(_delta)>2){ window._isProgrammaticJump=true; window.scrollBy(0, _delta); setTimeout(function(){ window._isProgrammaticJump=false; }, 150); }
+        }
         try{
           if(typeof visibleObserver!=='undefined' && visibleObserver){
             newCards2.forEach(function(el){ try{ visibleObserver.observe(el); }catch(e){} });
@@ -19084,7 +19115,7 @@ async function playAyah(surah, ayah, gid, qref){
   function setActiveId(id){ try{ localStorage.setItem('mushaf-tafsir-active-v2', id || 'bayan'); }catch(_){} }
   function getTabData(tabId){ try{ var m = window.MIZAN || {}; if(tabId==='bayan') return m.bayan; if(tabId==='riwayi') return m.riwayi; if(tabId==='akhar') return m.akhar; return null; }catch(_){ return null; } }
   function normRef(r){ r = String(r || '').trim().replace(/\s+/g,''); var p = r.split('-')[0].split(':'); if(p.length<2) return ''; var s = parseInt(p[0],10), ay = parseInt(p[1],10); if(!s || !ay) return ''; return s + ':' + ay; }
-  function extractText(v){ if(v==null) return ''; if(typeof v==='string') return v; if(typeof v==='object'){ return v.text || v.tafsir || v.content || v.bayan || v.explanation || ''; } return String(v); }
+  function extractText(v){ if(v==null) return ''; if(typeof v==='string') return v; if(typeof v==='object'){ if(v.data && typeof v.data==='object' && !Array.isArray(v.data)) return extractText(v.data); return v.text || v.tafsir || v.tafsir_text || v.tafsirText || v.content || v.body || v.sharh || v.nass || v.bayan || v.explanation || ''; } return String(v); }
   function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function parseRangeKey(key){
     var k = String(key||'').trim();
@@ -19133,7 +19164,7 @@ async function playAyah(surah, ayah, gid, qref){
       }
       return null;
     }
-    var byRange = data.byRange || null;
+    var byRange = data.byRange || (data.data && data.data.byRange) || null;
     if(byRange){
       var keys = Object.keys(byRange);
       for(var j=0;j<keys.length;j++){
@@ -19188,8 +19219,8 @@ async function playAyah(surah, ayah, gid, qref){
     return res;
   }
   if(!window.MIZAN_UNIFIED) window.MIZAN_UNIFIED = { byRange:{}, buhuth:[], loaded:false, loading:false };
-  window.loadMizanUnified = function(cb){ try{ if(window.MushafData && window.MushafData.ready && window.MIZAN && window.MIZAN.index){ window.MIZAN_UNIFIED.byRange = window.MIZAN.index.byRange || {}; window.MIZAN_UNIFIED.buhuth = window.MIZAN.index.buhuth || []; window.MIZAN_UNIFIED.loaded = true; } }catch(_){} try{ cb && cb(); }catch(_){} };
-  window.searchMizanBuhuth = function(q){ try{ var qq=(q||'').trim(); if(!qq) return []; var list=(window.MIZAN_UNIFIED.buhuth||[]).filter(function(x){ return (x.search_text||'').indexOf(qq)>=0 || (x.title||'').indexOf(qq)>=0; }); return list.slice(0,30); }catch(_){ return []; } };
+  window.loadMizanUnified = function(cb){ try{ if(window.MushafData && window.MushafData.ready && window.MIZAN && window.MIZAN.index){ var _idx = window.MIZAN.index; if(_idx && _idx.data && !_idx.byRange && !_idx.buhuth) _idx = _idx.data; if(_idx && _idx.data && !_idx.byRange && !_idx.buhuth) _idx = _idx.data; window.MIZAN_UNIFIED.byRange = (_idx && _idx.byRange) || {}; window.MIZAN_UNIFIED.buhuth = (_idx && _idx.buhuth) || []; window.MIZAN_UNIFIED.loaded = true; } }catch(_){} try{ cb && cb(); }catch(_){} };
+  window.searchMizanBuhuth = function(q){ try{ var qq=(q||'').trim(); if(!qq) return []; var list=(window.MIZAN_UNIFIED.buhuth||[]).filter(function(x){ return ((x.search_text||x.text||x.content||x.body||x.sharh||'')+' '+(x.title||'')).indexOf(qq)>=0; }); return list.slice(0,30); }catch(_){ return []; } };
   function openTafsirManager(){ try{ var el=document.getElementById('tafsir-manager-inline'); if(el) renderManagerInto(el); }catch(_){} }
   function renderManagerInto(el){
     if(!el) return;
