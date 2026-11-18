@@ -19350,7 +19350,11 @@ async function playAyah(surah, ayah, gid, qref){
       var found = (surah && ayah) ? findTafsir(activeId, surah, ayah) : null;
       if(!found){
         renderAyahBox(ayah, ayah);
-        if(bodyEl) bodyEl.textContent="لا يوجد تفسير لهذه الآية في "+tabLabel(activeId)+".";
+        var _diagLines=[];
+        try{ _diagLines.push("LOAD ready=" + (window.MushafData && window.MushafData.ready) + " | bayan file loaded=" + (window.MushafData && window.MushafData.loaded && window.MushafData.loaded['al-mizan-bayan.json'])); }catch(_){}
+        try{ var _dd = (window.MIZAN && window.MIZAN.bayan) || null; _diagLines.push("TAB=" + activeId + " | MIZAN.bayan null=" + (!_dd) + " | type=" + (Array.isArray(_dd) ? "array len=" + _dd.length : typeof _dd)); if(_dd && !Array.isArray(_dd)){ var _kk = Object.keys(_dd); _diagLines.push("bayan keys=" + _kk.slice(0,6).join(",") + " | count=" + _kk.length); if(_dd.byRange){ var _bk = Object.keys(_dd.byRange); _diagLines.push("byRange count=" + _bk.length + " | first=" + _bk.slice(0,3).join(" | ")); if(_bk.length){ var _sv = _dd.byRange[_bk[0]]; _diagLines.push("byRange[0] type=" + typeof _sv + " | keys=" + (_sv && typeof _sv==='object' ? Object.keys(_sv).slice(0,6).join(",") : String(_sv).slice(0,80))); } } if(_dd.data){ _diagLines.push("has data | data type=" + (Array.isArray(_dd.data) ? "array len=" + _dd.data.length : typeof _dd.data) + " | data keys=" + (_dd.data && typeof _dd.data==='object' && !Array.isArray(_dd.data) ? Object.keys(_dd.data).slice(0,6).join(",") : "")); } } if(Array.isArray(_dd) && _dd.length){ _diagLines.push("array[0] keys=" + Object.keys(_dd[0]||{}).join(",") + " | array[0]=" + JSON.stringify(_dd[0]).slice(0,200)); } }catch(_){}
+        try{ _diagLines.push("FIND surah=" + surah + " | ayah=" + ayah + " | ref=" + nr); }catch(_){}
+        if(bodyEl) bodyEl.textContent="لا يوجد تفسير لهذه الآية في "+tabLabel(activeId)+".\n\n[تشخيص مؤقت]\n"+_diagLines.join("\n");
         if(srcEl) srcEl.textContent="";
         current={text:"", rangeLabel:"", label:tabLabel(activeId)};
         return;
