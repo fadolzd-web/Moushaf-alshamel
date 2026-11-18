@@ -1378,12 +1378,14 @@ window.HIZB_MARKERS_36 = {
 
   <div id="root"></div>
   
-<div id="mushaf-loading" style="position:fixed;inset:0;z-index:99999;background:#FDF6E3;color:#0F3D2E;display:flex;align-items:center;justify-content:center;font-family:'Amiri',serif;font-size:18px;font-weight:700;">جاري تحميل المصحف...</div>
+<div id="mushaf-loading" style="position:fixed;inset:0;z-index:99999;background:#0F3D2E;color:#D4AF37;display:flex;align-items:center;justify-content:center;font-family:'Amiri',serif;"><div style="text-align:center;"><div style="font-size:56px;font-weight:700;color:#D4AF37;line-height:1.2;font-family:Amiri,serif;">مصحفي</div><div style="width:64px;height:2px;background:#D4AF37;margin:16px auto;opacity:0.8;"></div><div style="font-size:14px;color:rgba(253,246,227,0.75);font-family:Amiri,serif;">المصحف الشريف</div></div></div>
 <script id="mushaf-data-v1">
 /* MushafData - طبقة التحميل الوحيدة، من www/ مباشرة، قبل اقلاع React */
 /* قاعدة: كل ملف لحاله. فشل ملف واحد لا يوقع التسعة الباقين. */
+/* شاشة التحميل = السبلاش نفسه: خلفية خضراء داكنة + مصحفي ذهبي، بلا نص جاري تحميل */
 (function(){
   "use strict";
+  var SPLASH_HTML = '<div style="text-align:center;"><div style="font-size:56px;font-weight:700;color:#D4AF37;line-height:1.2;font-family:Amiri,serif;">مصحفي</div><div style="width:64px;height:2px;background:#D4AF37;margin:16px auto;opacity:0.8;"></div><div style="font-size:14px;color:rgba(253,246,227,0.75);font-family:Amiri,serif;">المصحف الشريف</div></div>';
   window.N_ = window.N_ || [];
   window.MushafData = { ready: false, error: null, errors: {}, loaded: {} };
   window.MIZAN = { bayan: null, riwayi: null, akhar: null, index: null, topics: null };
@@ -1425,6 +1427,8 @@ window.HIZB_MARKERS_36 = {
       el.style.flexDirection = 'column';
       el.style.padding = '24px';
       el.style.overflowY = 'auto';
+      el.style.background = '#FDF6E3';
+      el.style.color = '#0F3D2E';
       el.innerHTML = '<div style="max-width:480px;width:100%;margin:auto;text-align:center;"><div style="font-size:20px;font-weight:700;margin-bottom:8px;">ما تحملت البيانات الأساسية</div><div style="font-size:13px;opacity:0.8;margin-bottom:12px;">النص والهيكل لازم يتحملوا من www/ بجانب التطبيق. اذا ملف فشل، البيلد ما نسخه الى www/، او اسمه غلط، او محتواه مكسور.</div><div style="text-align:right;background:#fff;border:1px solid rgba(15,61,46,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">' + list + '</div><button onclick="window.MushafData.load()" style="width:100%;padding:12px;border-radius:999px;border:none;background:#0F3D2E;color:#FDF6E3;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px;">إعادة المحاولة</button><button onclick="window.MushafData.continueAnyway()" style="width:100%;padding:12px;border-radius:999px;border:1px solid #0F3D2E;background:transparent;color:#0F3D2E;font-weight:700;font-size:14px;cursor:pointer;">فتح المصحف فارغ</button></div>';
     }catch(_){}
   }
@@ -1434,7 +1438,7 @@ window.HIZB_MARKERS_36 = {
   window.MushafData.load = function(){
     try{
       var el = document.getElementById('mushaf-loading');
-      if(el){ el.style.display = 'flex'; el.style.flexDirection = 'column'; el.innerHTML = 'جاري تحميل المصحف...'; }
+      if(el){ el.style.display = 'flex'; el.style.flexDirection = 'column'; el.style.padding = '0'; el.style.overflowY = 'hidden'; el.style.background = '#0F3D2E'; el.style.color = '#D4AF37'; el.innerHTML = SPLASH_HTML; }
     }catch(_){}
     var promises = [];
     for(var i=0;i<FILES.length;i++) promises.push(j(FILES[i]));
@@ -19098,7 +19102,8 @@ async function playAyah(surah, ayah, gid, qref){
 })();
 </script>
 <script id="tafsir-mizan-v1">
-/* Tafsir Mizan - 3 تبويبات فقط، من window.MIZAN مباشرة */
+/* Tafsir Mizan - 3 تبويبات فقط، من window.MIZAN مباشرة + openTafsirStory */
+/* لا IndexedDB، لا localStorage للبيانات، لا tafsir-index.json، لا interval، لا observer */
 (function(){
   "use strict";
   var TABS = [{id:'bayan',label:'بيان',key:'bayan'},{id:'riwayi',label:'روايي',key:'riwayi'},{id:'akhar',label:'آخر',key:'akhar'}];
@@ -19107,34 +19112,83 @@ async function playAyah(surah, ayah, gid, qref){
   function getTabData(tabId){ try{ var m = window.MIZAN || {}; if(tabId==='bayan') return m.bayan; if(tabId==='riwayi') return m.riwayi; if(tabId==='akhar') return m.akhar; return null; }catch(_){ return null; } }
   function normRef(r){ r = String(r || '').trim().replace(/\s+/g,''); var p = r.split('-')[0].split(':'); if(p.length<2) return ''; var s = parseInt(p[0],10), ay = parseInt(p[1],10); if(!s || !ay) return ''; return s + ':' + ay; }
   function extractText(v){ if(v==null) return ''; if(typeof v==='string') return v; if(typeof v==='object'){ return v.text || v.tafsir || v.content || v.bayan || v.explanation || ''; } return String(v); }
-  function getTafsirForRef(ref, tabId){
-    var nref = normRef(ref);
-    if(!nref) return '';
-    var data = getTabData(tabId || getActiveId());
-    if(!data) return '';
-    if(Array.isArray(data)){
-      for(var i=0;i<data.length;i++){ var it = data[i]; if(!it) continue; var k = it.ref || it.ayah || it.key || it.id || ''; if(normRef(k)===nref) return extractText(it); }
-      return '';
+  function escHtml(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function parseRangeKey(key){
+    var k = String(key||'').trim();
+    if(!k) return null;
+    var colon = k.indexOf(':');
+    if(colon<0) return null;
+    var surah = parseInt(k.slice(0,colon),10);
+    var rest = k.slice(colon+1);
+    if(!surah || !rest) return null;
+    if(rest.indexOf('-')>=0){
+      var pp = rest.split('-');
+      var a1 = parseInt(pp[0],10);
+      var a2str = String(pp[1]||'').trim();
+      var a2 = a1;
+      if(a2str.indexOf(':')>=0){
+        var pp2 = a2str.split(':');
+        a2 = parseInt(pp2[1],10);
+        var s2 = parseInt(pp2[0],10);
+        if(s2 && s2!==surah){ return {surah:surah, from:a1, to:a2, endSurah:s2, label:k}; }
+      } else {
+        a2 = parseInt(a2str,10) || a1;
+      }
+      if(!a1 || !a2) return null;
+      return {surah:surah, from:Math.min(a1,a2), to:Math.max(a1,a2), label:k};
     }
-    if(data[nref]!=null) return extractText(data[nref]);
-    if(data.byRange && data.byRange[nref]!=null) return extractText(data.byRange[nref]);
-    if(data.data && data.data[nref]!=null) return extractText(data.data[nref]);
-    if(data.byRange){
-      var keys = Object.keys(data.byRange);
+    var a = parseInt(rest,10);
+    if(!a) return null;
+    return {surah:surah, from:a, to:a, label:k};
+  }
+  function findTafsir(tabId, surah, ayah){
+    var data = getTabData(tabId);
+    if(!data) return null;
+    if(Array.isArray(data)){
+      for(var i=0;i<data.length;i++){
+        var it = data[i]; if(!it) continue;
+        var k = it.ref || it.ayah || it.key || it.id || '';
+        var pr = parseRangeKey(k);
+        if(pr && pr.surah===surah && ayah>=pr.from && ayah<=pr.to){
+          var txt = extractText(it);
+          if(txt) return {text:txt, rangeLabel:pr.label, from:pr.from, to:pr.to};
+        }
+        if(normRef(k)===surah+':'+ayah){
+          var txt2 = extractText(it);
+          if(txt2) return {text:txt2, rangeLabel:k, from:ayah, to:ayah};
+        }
+      }
+      return null;
+    }
+    var byRange = data.byRange || null;
+    if(byRange){
+      var keys = Object.keys(byRange);
       for(var j=0;j<keys.length;j++){
-        var range = keys[j];
-        if(range.indexOf('-')>=0){
-          var parts = range.split('-');
-          var start = normRef(parts[0]); var end = normRef(parts[1]);
-          var sRef = nref.split(':'); var sStart = start.split(':'); var sEnd = end.split(':');
-          var cur = parseInt(sRef[0],10)*1000 + parseInt(sRef[1],10);
-          var st = parseInt(sStart[0],10)*1000 + parseInt(sStart[1],10);
-          var en = parseInt(sEnd[0],10)*1000 + parseInt(sEnd[1],10);
-          if(cur>=st && cur<=en) return extractText(data.byRange[range]);
+        var pr2 = parseRangeKey(keys[j]);
+        if(pr2 && pr2.surah===surah && ayah>=pr2.from && ayah<=pr2.to){
+          var txt3 = extractText(byRange[keys[j]]);
+          if(txt3) return {text:txt3, rangeLabel:keys[j], from:pr2.from, to:pr2.to};
         }
       }
     }
-    return '';
+    var direct = data[surah+':'+ayah];
+    if(direct!=null){
+      var txt4 = extractText(direct);
+      if(txt4) return {text:txt4, rangeLabel:surah+':'+ayah, from:ayah, to:ayah};
+    }
+    var d2 = data.data || null;
+    if(d2 && d2[surah+':'+ayah]!=null){
+      var txt5 = extractText(d2[surah+':'+ayah]);
+      if(txt5) return {text:txt5, rangeLabel:surah+':'+ayah, from:ayah, to:ayah};
+    }
+    return null;
+  }
+  function getTafsirForRef(ref, tabId){
+    var nref = normRef(ref);
+    if(!nref) return '';
+    var pp = nref.split(':');
+    var f = findTafsir(tabId || getActiveId(), parseInt(pp[0],10), parseInt(pp[1],10));
+    return f ? f.text : '';
   }
   function getAllForActive(){
     var tabId = getActiveId();
@@ -19174,6 +19228,156 @@ async function playAyah(surah, ayah, gid, qref){
     var btns=el.querySelectorAll('[data-tafsir-tab]');
     for(var j=0;j<btns.length;j++){ (function(b){ b.addEventListener('click', function(){ setActiveId(b.getAttribute('data-tafsir-tab')); renderManagerInto(el); try{ document.dispatchEvent(new Event('mushaf-tafsir-changed')); }catch(_){} }); })(btns[j]); }
   }
+  function getSurahName(surah){
+    try{
+      var raw = window.QuranNewDB_Raw;
+      if(raw && raw.surahs){
+        for(var i=0;i<raw.surahs.length;i++){
+          var s = raw.surahs[i];
+          if(!s) continue;
+          var id = s.id || s.number || s.surahNumber;
+          if(parseInt(id,10)===surah) return s.name || ('سورة '+surah);
+        }
+      }
+    }catch(_){}
+    return 'سورة '+surah;
+  }
+  function getAyahText(surah, ayah){
+    try{
+      if(window.getAyahMetaByQuranRef && window.getAyahTextByMeta){
+        var meta = window.getAyahMetaByQuranRef(surah+':'+ayah);
+        if(meta){
+          var txt = window.getAyahTextByMeta(meta);
+          if(txt && txt!=='آية' && txt.indexOf('آية ')!==0 && txt.length>2) return txt;
+        }
+      }
+      var raw2 = window.QuranNewDB_Raw && window.QuranNewDB_Raw.pages ? window.QuranNewDB_Raw.pages : [];
+      var pageNum = 0, idxInPage = -1;
+      for(var pi=0;pi<raw2.length;pi++){
+        var pg = raw2[pi]; if(!pg || !pg.ayahs) continue;
+        for(var aj=0;aj<pg.ayahs.length;aj++){
+          var a = pg.ayahs[aj];
+          if(a && parseInt(a.surah,10)===surah && parseInt(a.ayah,10)===ayah){ pageNum = pg.page; idxInPage = aj; break; }
+        }
+        if(pageNum) break;
+      }
+      if(!pageNum) return '';
+      var Narray = window.N_ || [];
+      var pageObj = null;
+      for(var k=0;k<Narray.length;k++){ if(Narray[k] && Narray[k].page==pageNum){ pageObj = Narray[k]; break; } }
+      if(!pageObj || !pageObj.text) return '';
+      var segs = String(pageObj.text).split(/<span class=end>.*?<\/span>/);
+      if(idxInPage<0 || idxInPage>=segs.length) return '';
+      var cand = segs[idxInPage].replace(/<[^>]*>/g,'').replace(/\[\[.*?\]\]/g,'').replace(/\s+/g,' ').trim();
+      return cand;
+    }catch(_){ return ''; }
+  }
+  function openTafsirStory(ref, preferredId, highlightText){
+    var nr = normRef(typeof ref==="object"&&ref&&ref.ref?ref.ref:ref);
+    var surah=0, ayah=0;
+    if(nr){ var pp=nr.split(":"); surah=parseInt(pp[0],10); ayah=parseInt(pp[1],10); }
+    var old=document.getElementById("sm-tafsir-story-v2"); if(old) old.remove();
+    var m=document.createElement("div"); m.id="sm-tafsir-story-v2";
+    m.style.cssText="position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0;z-index:2147483652;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);";
+    m.innerHTML='<div style="background:var(--g-card);color:var(--g-text);width:100%;max-width:800px;height:92vh;border-radius:20px 20px 0 0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--g-border);box-shadow:0 -10px 40px rgba(0,0,0,0.2);direction:rtl;">'+
+      '<div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--g-border);flex-shrink:0;">'+
+      '<div style="text-align:right;"><div style="font-weight:bold;font-size:16px;">📖 التفسير - آية '+(nr||"")+'</div><div style="font-size:11px;opacity:0.6;margin-top:2px;">'+escHtml(getSurahName(surah))+'</div></div>'+
+      '<button id="sm-tafsir-story-v2-close" style="width:36px;height:36px;border-radius:50%;background:var(--g-card);border:1px solid var(--g-border);color:var(--g-text);font-size:16px;cursor:pointer;">✕</button></div>'+
+      '<div id="sm-tafsir-v2-tabs" style="display:flex;gap:6px;padding:10px 12px 0;overflow-x:auto;flex-shrink:0;"></div>'+
+      '<div id="sm-tafsir-v2-ayah-wrap" style="background:var(--g-bg);border-bottom:1px solid var(--g-border);flex-shrink:0;">'+
+      '<button id="sm-tafsir-v2-ayah-toggle" style="width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:transparent;border:0;cursor:pointer;color:var(--g-text);">'+
+      '<span id="sm-tafsir-v2-ayah-title" style="font-size:13px;font-weight:bold;">الآيات</span>'+
+      '<span id="sm-tafsir-v2-ayah-arrow" style="font-size:12px;opacity:0.7;">▾</span></button>'+
+      '<div id="sm-tafsir-v2-ayah" style="display:none;padding:0 16px 14px;text-align:center;line-height:2;font-size:16px;font-family:Amiri,serif;max-height:32vh;overflow-y:auto;">جارٍ تحميل الآية...</div></div>'+
+      '<div id="sm-tafsir-v2-body" style="flex:1;overflow-y:auto;padding:16px;line-height:2;font-size:15px;white-space:pre-wrap;background:var(--g-card);">جارٍ التحميل...</div>'+
+      '<div id="sm-tafsir-v2-source" style="padding:10px 16px;border-top:1px solid var(--g-border);font-size:12px;line-height:1.8;opacity:0.8;"></div>'+
+      '<div style="padding:12px 16px;border-top:1px solid var(--g-border);display:flex;gap:8px;flex-shrink:0;background:var(--g-card);"><button id="sm-tafsir-v2-share" style="flex:1;padding:10px;border-radius:999px;background:var(--g-btn-bg);color:var(--g-btn-text);font-size:12px;font-weight:bold;border:1px solid var(--g-btn-border);cursor:pointer;">🔗 مشاركة</button><button id="sm-tafsir-v2-goto" style="flex:1;padding:10px;border-radius:999px;background:var(--g-card);border:1px solid var(--g-border);color:var(--g-text);font-size:12px;font-weight:bold;cursor:pointer;">📖 الذهاب للآية</button></div></div>';
+    document.body.appendChild(m);
+    function close(){ try{ m.remove(); }catch(e){} }
+    m.addEventListener("click", function(e){ if(e.target===m) close(); });
+    var cb=document.getElementById("sm-tafsir-story-v2-close"); if(cb) cb.onclick=close;
+    var bodyEl=document.getElementById("sm-tafsir-v2-body");
+    var tabsEl=document.getElementById("sm-tafsir-v2-tabs");
+    var srcEl=document.getElementById("sm-tafsir-v2-source");
+    var ayahEl=document.getElementById("sm-tafsir-v2-ayah");
+    var ayahOpen=false;
+    var current={text:"", rangeLabel:"", label:""};
+    var currentAyahText="";
+    function applyAyahAccordion(){ var b=document.getElementById("sm-tafsir-v2-ayah"); var a=document.getElementById("sm-tafsir-v2-ayah-arrow"); if(!b) return; b.style.display=ayahOpen?"block":"none"; if(a) a.textContent=ayahOpen?"▴":"▾"; }
+    var ayahToggle=document.getElementById("sm-tafsir-v2-ayah-toggle"); if(ayahToggle) ayahToggle.onclick=function(){ ayahOpen=!ayahOpen; applyAyahAccordion(); };
+    function tabLabel(id){ for(var i=0;i<TABS.length;i++){ if(TABS[i].id===id) return TABS[i].label; } return id; }
+    function renderAyahBox(from, to){
+      var titleEl=document.getElementById("sm-tafsir-v2-ayah-title");
+      if(!ayahEl) return;
+      var f2=from||ayah, t2=to||ayah;
+      if(!surah || !f2){ if(titleEl) titleEl.textContent="الآيات"; ayahEl.textContent=""; return; }
+      if(titleEl){
+        if(f2!==t2) titleEl.textContent=getSurahName(surah)+" - الآيات "+f2+" - "+t2;
+        else titleEl.textContent=getSurahName(surah)+" - الآية "+f2;
+      }
+      try{
+        var parts=[];
+        for(var a=f2;a<=t2;a++){
+          var tx=getAyahText(surah, a);
+          if(tx) parts.push(tx+" ﴿"+a+"﴾");
+        }
+        if(!parts.length){ ayahEl.innerHTML='<div style="font-size:13px;opacity:0.6;">تعذّر تحميل نص الآية</div>'; currentAyahText=""; return; }
+        var joined=parts.join(" ");
+        ayahEl.innerHTML='<div style="text-align:center;">'+escHtml(joined)+'</div>';
+        currentAyahText=joined;
+      }catch(e){ ayahEl.innerHTML='<div style="font-size:13px;opacity:0.6;">تعذّر تحميل نص الآية</div>'; currentAyahText=""; }
+    }
+    function renderTabs(activeId){
+      if(!tabsEl) return;
+      var html="";
+      TABS.forEach(function(tb){
+        var act=tb.id===activeId;
+        html+='<button data-tafsir-story-tab="'+tb.id+'" style="flex-shrink:0;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:bold;cursor:pointer;border:1px solid '+(act?"var(--g-btn-border)":"var(--g-border)")+';background:'+(act?"var(--g-btn-bg)":"var(--g-card)")+';color:'+(act?"var(--g-btn-text)":"var(--g-text)")+';">'+escHtml(tb.label)+'</button>';
+      });
+      tabsEl.innerHTML=html;
+      tabsEl.querySelectorAll("[data-tafsir-story-tab]").forEach(function(b){
+        b.onclick=function(){ var id=b.getAttribute("data-tafsir-story-tab"); setActiveId(id); loadAndShow(id); };
+      });
+    }
+    function loadAndShow(activeId){
+      renderTabs(activeId);
+      if(bodyEl) bodyEl.textContent="جارٍ التحميل...";
+      if(srcEl) srcEl.textContent="";
+      var found = (surah && ayah) ? findTafsir(activeId, surah, ayah) : null;
+      if(!found){
+        renderAyahBox(ayah, ayah);
+        if(bodyEl) bodyEl.textContent="لا يوجد تفسير لهذه الآية في "+tabLabel(activeId)+".";
+        if(srcEl) srcEl.textContent="";
+        current={text:"", rangeLabel:"", label:tabLabel(activeId)};
+        return;
+      }
+      current={text:found.text, rangeLabel:found.rangeLabel, label:tabLabel(activeId)};
+      renderAyahBox(found.from, found.to);
+      if(bodyEl){
+        var hl = (typeof highlightText==="string" && highlightText.trim().length>0) ? highlightText.trim() : "";
+        if(hl){
+          try{
+            var esc = escHtml(found.text);
+            var qEsc = hl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            var re = new RegExp(qEsc, "g");
+            bodyEl.innerHTML=esc.replace(re, "<mark>"+escHtml(hl)+"</mark>");
+          }catch(e){ bodyEl.textContent=found.text; }
+        } else {
+          bodyEl.textContent=found.text;
+        }
+      }
+      if(srcEl) srcEl.textContent="📖 "+tabLabel(activeId)+" - "+found.rangeLabel+" | المصدر: الميزان";
+    }
+    var sh=document.getElementById("sm-tafsir-v2-share"); if(sh) sh.onclick=function(){ try{ var t="📖 تفسير آية "+(nr||"")+"\n\n"+(currentAyahText?currentAyahText+"\n\n":"")+(current.text||"")+(current.label?"\n\nالمصدر: "+current.label+" - "+current.rangeLabel:""); if(window.shareTextNative) window.shareTextNative(t,"التفسير"); else if(navigator.share) navigator.share({text:t}); else if(navigator.clipboard) navigator.clipboard.writeText(t).then(function(){ if(window.toast) window.toast("تم النسخ"); }); }catch(e){} };
+    var go=document.getElementById("sm-tafsir-v2-goto"); if(go) go.onclick=function(){ try{ close(); if(!nr) return; var pg=1; if(window.getPageForRef500) pg=window.getPageForRef500(nr)||1; if(window.goToPage) window.goToPage(pg, ayah, null, nr); else if(window.__pageSetter) window.__pageSetter(pg); }catch(e){} };
+    var initialTab="bayan";
+    if(preferredId==="mizan-riwayi" || preferredId==="riwayi") initialTab="riwayi";
+    else if(preferredId==="mizan-bayan" || preferredId==="bayan") initialTab="bayan";
+    else if(preferredId==="mizan-akhar" || preferredId==="akhar") initialTab="akhar";
+    else { var a0=getActiveId(); if(a0==="bayan"||a0==="riwayi"||a0==="akhar") initialTab=a0; }
+    loadAndShow(initialTab);
+  }
+  window.openTafsirStory = openTafsirStory;
   window.openTafsir = openTafsirManager;
   window.TafsirManager = { openManager: openTafsirManager, renderInto: renderManagerInto, getIndex: function(){ return Promise.resolve(TABS); }, getVisible: function(){ return Promise.resolve(TABS); }, importFile: function(){ try{ alert('التفسير الأساسي من www/، لا يحتاج استيراد.'); }catch(_){} }, exportTafsir: function(){ try{ alert('التفسير الأساسي من www/، لا يحتاج تصدير.'); }catch(_){} }, deleteTafsir: function(){ try{ alert('التفسير الأساسي لا يحذف.'); }catch(_){} }, toggleVisible: function(){}, getActiveId: getActiveId, setActiveId: setActiveId };
   window.getTafsirForRef = getTafsirForRef;
