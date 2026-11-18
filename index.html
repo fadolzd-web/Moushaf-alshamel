@@ -879,13 +879,31 @@ window.buildBasmala = function(opts){
                     get: function(){ return fake._onerror; },
                     set: function(fn){ fake._onerror = fn; }
                   });
-                  // استنى Capacitor شوي، إذا طلع موجود اقرا من Filesystem بس
+                  // استنى Capacitor شوي، إذا طلع موجود اقرا من Filesystem، وإذا فاضي جيب من www/ دغري واكتبو بـ Filesystem
                   waitForFS(2500).then(function(fs){
                     if(fs){
                       fsRead(m3.file).then(function(data){
-                        fake._result = data;
-                        fake._done = true;
-                        if(fake._onsuccess){ try{ fake._onsuccess({target: fake}); }catch(_){} }
+                        if(data!=null){
+                          fake._result = data;
+                          fake._done = true;
+                          if(fake._onsuccess){ try{ fake._onsuccess({target: fake}); }catch(_){} }
+                          return;
+                        }
+                        // File System فاضي: جيب من www/ (ملفات الريبو) دغري، بلا ما تستنى البذر
+                        var candidates=[m3.file];
+                        // نوع الملف من MAP: text -> quran-mujawwad.json كمان
+                        if(m3.file==="mushaf-text.json") candidates.push("quran-mujawwad.json");
+                        function tryWww(i){
+                          if(i>=candidates.length){ fake._result=null; fake._done=true; if(fake._onsuccess){ try{ fake._onsuccess({target: fake}); }catch(_){} } return; }
+                          fetch(candidates[i]).then(function(r){ if(!r.ok) throw new Error("no"); return r.text(); }).then(function(wwwTxt){
+                            if(wwwTxt==null){ tryWww(i+1); return; }
+                            fsWrite(m3.file, wwwTxt);
+                            fake._result = wwwTxt;
+                            fake._done = true;
+                            if(fake._onsuccess){ try{ fake._onsuccess({target: fake}); }catch(_){} }
+                          }).catch(function(){ tryWww(i+1); });
+                        }
+                        tryWww(0);
                       });
                     } else {
                       // متصفح: ارجع لـ IndexedDB الأصلي
@@ -19675,10 +19693,17 @@ window.searchMizanBuhuth=function(q){ try{ var qq=(q||"").trim(); if(!qq) return
     if(!entry) return Promise.resolve(null);
     if(cacheData[entry.id]) return Promise.resolve(cacheData[entry.id]);
     var file = "tafsir/"+entry.id+".json";
+    var rootFile = entry.id+".json";
+    // جرّب tafsir/ أولاً، وبعدين الجذر، لأنو ملفات الميزان الثلاثة بالجذر مش بالمجلد
+    function fetchTafsirAsset(){
+      return fetch(file).then(function(r){ if(!r.ok) throw new Error("no"); return r.text(); }).catch(function(){
+        return fetch(rootFile).then(function(r2){ if(!r2.ok) throw new Error("no"); return r2.text(); });
+      });
+    }
     if(isFS()){
       return fsRead(file).then(function(txt){
         // بذر + تحديث من www/ : إذا www/ مختلف، امحي القديم وحط الجديد
-        return fetch(file).then(function(r){ if(!r.ok) throw new Error("no"); return r.text(); }).then(function(ftxt){
+        return fetchTafsirAsset().then(function(ftxt){
           if(txt!=null && ftxt===txt){
             try{ var obj0=JSON.parse(txt); var data0=obj0&&obj0.data?obj0.data:{}; var out0={meta:obj0,data:data0}; cacheData[entry.id]=out0; return out0; }catch(e){ return null; }
           }
@@ -19696,7 +19721,7 @@ window.searchMizanBuhuth=function(q){ try{ var qq=(q||"").trim(); if(!qq) return
     }
     return idbRead(entry.id).then(function(val){
       var existingStr = (val==null) ? null : (typeof val==="string" ? val : JSON.stringify(val));
-      return fetch(file).then(function(r){ if(!r.ok) throw new Error("no"); return r.text(); }).then(function(ftxt2){
+      return fetchTafsirAsset().then(function(ftxt2){
         if(existingStr!=null && ftxt2===existingStr){
           try{ var o2=(typeof val==="string")?JSON.parse(val):val; var d2=o2&&o2.data?o2.data:{}; var out2={meta:o2,data:d2}; cacheData[entry.id]=out2; return out2; }catch(e){ return null; }
         }
