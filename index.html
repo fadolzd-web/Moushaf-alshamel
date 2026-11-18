@@ -1381,22 +1381,12 @@ window.HIZB_MARKERS_36 = {
 <div id="mushaf-loading" style="position:fixed;inset:0;z-index:99999;background:#FDF6E3;color:#0F3D2E;display:flex;align-items:center;justify-content:center;font-family:'Amiri',serif;font-size:18px;font-weight:700;">جاري تحميل المصحف...</div>
 <script id="mushaf-data-v1">
 /* MushafData - طبقة التحميل الوحيدة، من www/ مباشرة، قبل اقلاع React */
-/* جراحة نظيفة v19400: كل ملف لحاله. فشل ملف واحد لا يوقع التسعة الباقين. */
-/* N_ يبقى نفس المرجع (length=0 + push) لأن var N_ = window.N_ في سكريبت آخر مربوط بنفس المرجع. */
-/* البوت فقط إذا النص + الهيكل نجحوا. غير هيك showError بدل ready=true على فاضي. */
 (function(){
   "use strict";
-  var SPLASH_HTML = '<div style="text-align:center;"><div style="font-size:56px;font-weight:700;color:#D4AF37;line-height:1.2;font-family:Amiri,serif;">مصحفي</div><div style="width:64px;height:2px;background:#D4AF37;margin:16px auto;opacity:0.8;"></div><div style="font-size:14px;color:rgba(253,246,227,0.75);font-family:Amiri,serif;">المصحف الشريف</div></div>';
   window.N_ = window.N_ || [];
-  window.MushafData = { ready: false, error: null, errors: {}, loaded: {} };
+  window.MushafData = { ready: false, error: null };
   window.MIZAN = { bayan: null, riwayi: null, akhar: null, index: null, topics: null };
-  var FILES = ['quran-mujawwad.json','mushaf-structure.json','mushaf-fonts.json','quran-roots.json','topics.json','al-mizan-bayan.json','al-mizan-bahth-riwayi.json','al-mizan-bahth-akhar.json','al-mizan-index.json','al-mizan-topics.json'];
-  function j(u){
-    return fetch(u).then(function(r){
-      if(!r.ok) throw new Error(u + ' HTTP ' + r.status);
-      return r.json();
-    }).then(function(data){ return { ok: true, url: u, data: data }; }).catch(function(e){ return { ok: false, url: u, error: e }; });
-  }
+  function j(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(u); return r.json(); }); }
   function applyFonts(fonts){
     try{
       var old = document.getElementById('mushaf-dynamic-fonts');
@@ -1413,86 +1403,38 @@ window.HIZB_MARKERS_36 = {
       document.head.appendChild(st);
     }catch(_){}
   }
-  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  function showError(){
-    try{
-      var el = document.getElementById('mushaf-loading');
-      if(!el) return;
-      var list = '';
-      for(var i=0;i<FILES.length;i++){
-        var u = FILES[i];
-        var ok = window.MushafData.loaded[u];
-        list += '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(15,61,46,0.12);font-size:13px;"><span style="font-family:monospace;direction:ltr;">' + esc(u) + '</span><span>' + (ok ? 'تم' : 'فشل') + '</span></div>';
-      }
-      el.style.display = 'flex';
-      el.style.flexDirection = 'column';
-      el.style.padding = '24px';
-      el.style.overflowY = 'auto';
-      el.style.background = '#FDF6E3';
-      el.style.color = '#0F3D2E';
-      el.innerHTML = '<div style="max-width:480px;width:100%;margin:auto;text-align:center;"><div style="font-size:20px;font-weight:700;margin-bottom:8px;">ما تحملت البيانات الأساسية</div><div style="font-size:13px;opacity:0.8;margin-bottom:12px;">النص والهيكل لازم يتحملوا من www/ بجانب التطبيق. اذا ملف فشل، البيلد ما نسخه الى www/، او اسمه غلط، او محتواه مكسور.</div><div style="text-align:right;background:#fff;border:1px solid rgba(15,61,46,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">' + list + '</div><button onclick="window.MushafData.load()" style="width:100%;padding:12px;border-radius:999px;border:none;background:#0F3D2E;color:#FDF6E3;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px;">إعادة المحاولة</button><button onclick="window.MushafData.continueAnyway()" style="width:100%;padding:12px;border-radius:999px;border:1px solid #0F3D2E;background:transparent;color:#0F3D2E;font-weight:700;font-size:14px;cursor:pointer;">فتح المصحف فارغ</button></div>';
-    }catch(_){}
-  }
-  window.MushafData.continueAnyway = function(){
-    try{ window.MushafData.ready = true; document.dispatchEvent(new Event('mushaf-data-ready')); }catch(_){}
-  };
   window.MushafData.load = function(){
-    try{
-      var el = document.getElementById('mushaf-loading');
-      if(el){ el.style.display = 'flex'; el.style.flexDirection = 'column'; el.style.padding = '0'; el.style.overflowY = 'hidden'; el.style.background = '#0F3D2E'; el.style.color = '#D4AF37'; el.innerHTML = SPLASH_HTML; }
-    }catch(_){}
-    var promises = [];
-    for(var i=0;i<FILES.length;i++) promises.push(j(FILES[i]));
-    return Promise.all(promises).then(function(results){
-      var byUrl = {};
-      window.MushafData.errors = {};
-      window.MushafData.loaded = {};
-      for(var k=0;k<results.length;k++){
-        var r = results[k];
-        byUrl[r.url] = r;
-        window.MushafData.loaded[r.url] = !!r.ok;
-        if(!r.ok) window.MushafData.errors[r.url] = r.error;
-        try{ console.log('MushafData ' + r.url + ' ' + (r.ok ? 'OK' : 'FAIL')); }catch(_){}
-      }
-      var a0 = byUrl['quran-mujawwad.json'];
-      var a1 = byUrl['mushaf-structure.json'];
-      var a2 = byUrl['mushaf-fonts.json'];
-      var a3 = byUrl['quran-roots.json'];
-      var a4 = byUrl['topics.json'];
-      var a5 = byUrl['al-mizan-bayan.json'];
-      var a6 = byUrl['al-mizan-bahth-riwayi.json'];
-      var a7 = byUrl['al-mizan-bahth-akhar.json'];
-      var a8 = byUrl['al-mizan-index.json'];
-      var a9 = byUrl['al-mizan-topics.json'];
-      var pagesOk = false;
-      if(a0 && a0.ok){
-        var pages = a0.data.pages || a0.data;
-        if(Array.isArray(pages) && pages.length){
-          var pagesLocal = pages.slice();
-          window.N_.length = 0;
-          for(var i2=0;i2<pagesLocal.length;i2++) window.N_.push(pagesLocal[i2]);
-          pagesOk = true;
-        }
-      }
-      var structOk = false;
-      if(a1 && a1.ok){
-        var st = a1.data.data || a1.data;
-        if(st && st.surahs){ window.QuranNewDB_Raw = st; if(st.juz) window.QuranJuz = st.juz; if(st.hizb) window.QuranHizb = st.hizb; structOk = true; }
-      }
-      if(a2 && a2.ok){ var fonts = (a2.data.fonts || a2.data); if(Array.isArray(fonts)) applyFonts(fonts); }
-      if(a3 && a3.ok){ window.QURAN_ROOTS = a3.data.roots || a3.data; }
-      if(a4 && a4.ok){ window.QURAN_TOPICS_500 = a4.data.topics || a4.data; }
-      window.MIZAN = { bayan: (a5 && a5.ok) ? a5.data : null, riwayi: (a6 && a6.ok) ? a6.data : null, akhar: (a7 && a7.ok) ? a7.data : null, index: (a8 && a8.ok) ? a8.data : null, topics: (a9 && a9.ok) ? a9.data : null };
-      if(a8 && a8.ok){ window.MIZAN_UNIFIED = { byRange: (a8.data && a8.data.byRange) || {}, buhuth: (a8.data && a8.data.buhuth) || [], loaded: true, loading: false }; }
-      if(pagesOk && structOk){
-        window.MushafData.ready = true;
-        window.MushafData.error = null;
-        document.dispatchEvent(new Event('mushaf-data-ready'));
-      } else {
-        window.MushafData.ready = false;
-        window.MushafData.error = new Error('critical missing: pages=' + pagesOk + ' structure=' + structOk);
-        showError();
-      }
+    return Promise.all([
+      j('quran-mujawwad.json'),
+      j('mushaf-structure.json'),
+      j('mushaf-fonts.json'),
+      j('quran-roots.json'),
+      j('topics.json'),
+      j('al-mizan-bayan.json'),
+      j('al-mizan-bahth-riwayi.json'),
+      j('al-mizan-bahth-akhar.json'),
+      j('al-mizan-index.json'),
+      j('al-mizan-topics.json')
+    ]).then(function(a){
+      var pages = a[0].pages || a[0];
+      window.N_.length = 0;
+      for(var i=0;i<pages.length;i++) window.N_.push(pages[i]);
+      window.QuranNewDB_Raw = a[1].data || a[1];
+      if(window.QuranNewDB_Raw && window.QuranNewDB_Raw.juz) window.QuranJuz = window.QuranNewDB_Raw.juz;
+      if(window.QuranNewDB_Raw && window.QuranNewDB_Raw.hizb) window.QuranHizb = window.QuranNewDB_Raw.hizb;
+      var fonts = (a[2].fonts || a[2]);
+      if(Array.isArray(fonts)) applyFonts(fonts);
+      window.QURAN_ROOTS = a[3].roots || a[3];
+      window.QURAN_TOPICS_500 = a[4].topics || a[4];
+      window.MIZAN = { bayan: a[5], riwayi: a[6], akhar: a[7], index: a[8], topics: a[9] };
+      window.MIZAN_UNIFIED = { byRange: (a[8] && a[8].byRange) || {}, buhuth: (a[8] && a[8].buhuth) || [], loaded: true, loading: false };
+      window.MushafData.ready = true;
+      document.dispatchEvent(new Event('mushaf-data-ready'));
+    }).catch(function(e){
+      window.MushafData.error = e;
+      window.MushafData.ready = true;
+      try{ console.warn('MushafData load failed', e); }catch(_){}
+      document.dispatchEvent(new Event('mushaf-data-ready'));
     });
   };
   window.MushafData.load();
@@ -8337,7 +8279,7 @@ h("div",{className:"flex items-center gap-2.5",children:[s("div",{className:"w-1
 s("div",{className:"text-[11px] mt-1 opacity-70",style:{color:g.text},children:"الميزان — الآيات المرتبطة: "+_range})
 ]}),
 s("div",{className:"p-3 space-y-2",children:_items.map(function(x){
-var _hint=""; if(x.type==="بحث روائي") _hint="mizan-riwayi"; else if(x.type && x.type.indexOf("بحث في البيان")>=0) _hint="mizan-bayan"; else _hint="mizan-akhar";
+var _hint=""; if(x.type==="بحث روائي") _hint="riwayi"; else if(x.type && x.type.indexOf("بحث في البيان")>=0) _hint="bayan"; else _hint="akhar";
 return h("div",{className:"rounded-xl border p-3",style:{background:g.bg,borderColor:g.border+"15"},children:[
 h("div",{className:"flex items-center gap-2",children:[s("span",{className:"text-[13px] font-bold",style:{color:g.text},children:x.title}),s("span",{className:"px-2 py-0.5 rounded-full text-[10px] font-bold",style:{background:g.card,color:g.text,border:"1px solid "+g.border+"20"},children:x.type||"بحث"})]}),
 h("button",{onClick:function(){ try{ if(window.openTafsirStory) window.openTafsirStory(_firstRef,_hint,_q); }catch(e){} },className:"w-full mt-2 py-2.5 rounded-xl text-[11px] font-bold",style:{background:"var(--g-btn-bg)",color:"var(--g-btn-text)"},children:"📖 عرض البحث في التفسير"})
@@ -12820,14 +12762,9 @@ body.mushaf-continuous-mode div.flex.flex-wrap.items-center.justify-between.gap-
                 if(window._mushafRebuildContinuous) window._mushafRebuildContinuous(true);
                 else window.applyContinuousSettings(true);
               } else {
-                try{
-                  var s=newS;
-                  if(typeof getSettingsLive==='function') s=getSettingsLive();
-                  if(typeof applyCSSVariables==='function') applyCSSVariables(s);
-                  else window.applyContinuousSettings(true);
-                }catch(e){ window.applyContinuousSettings(true); }
+                // سكرول بس (currentPage تغير): لا CSS ولا بناء. السكرول يملكه visibleObserver فقط.
               }
-            }catch(e){ window.applyContinuousSettings(true); }
+            }catch(e){}
           }, 30);
         }
       }catch(e){}
@@ -12835,7 +12772,7 @@ body.mushaf-continuous-mode div.flex.flex-wrap.items-center.justify-between.gap-
     window.addEventListener('storage', function(e){ if(e.key && e.key.includes('mushaf')) check(); });
     window.addEventListener('mushaf-settings-changed', function(){ check(); });
     document.addEventListener('visibilitychange', function(){ if(document.body.classList.contains('mushaf-continuous-mode')) check(); });
-    try{if(!window._checkHooked){window._checkHooked=true; var _oCS=localStorage.setItem; localStorage.setItem=function(k,v){var r=_oCS.call(this,k,v); if(k&&k.indexOf('mushaf')>-1){try{window.dispatchEvent(new CustomEvent('mushaf-settings-changed'));}catch(e){} setTimeout(check,20);} return r;};}}catch(e){}
+    // لا hook هنا: الـ setItem الواحد (عند onSettingsChanged) هو اللي بيبعت الحدث. بلا 3 hooks فوق بعض.
   })();
   function place(){
     var inp=document.querySelector('input[placeholder*="ابحث"]');
@@ -12983,37 +12920,25 @@ function needsFullRebuild(oldS, newS){
       var oldS = {};
       try{ oldS = JSON.parse(_lastSettingsJSON||'{}'); }catch(e){}
       _lastSettingsJSON = json;
+      // سكرول بس (currentPage تغير، بلا تغيير ستايل): لا CSS ولا بناء ولا قفز. نرجع فورا.
+      if(!needsFullRebuild(oldS, s)) return;
       applyCSSVariables(s);
-      if(needsFullRebuild(oldS, s)){
-        var w = document.getElementById('same-continuous-wrapper');
-        if(w && w.style.display!=='none'){
-          var centerY = window.innerHeight/2;
-          var bestPage = 1;
-          try{ bestPage = JSON.parse(localStorage.getItem('mushaf-luxury-complete')||'{}').currentPage||1; }catch(e){}
-          w.querySelectorAll('.mushaf-continuous-clone').forEach(function(cd){
-            var rect=cd.getBoundingClientRect();
-            if(rect.top<=centerY && rect.bottom>=centerY){ bestPage=parseInt(cd.dataset.page||bestPage); }
-          });
-          var newEl = buildWindow(bestPage);
-          setTimeout(function(){
-            try{
-              var target = w.querySelector('[data-page="'+bestPage+'"]');
-              if(target){
-                var top = target.getBoundingClientRect().top + window.scrollY;
-                window.scrollTo({top: top - 80, behavior:'instant'});
-              }
-            }catch(e){}
-          }, 30);
-        }
+      // تغيير ستايل حقيقي فقط: إعادة بناء مع حفظ المرساة (نفس منطق _mushafRebuildContinuous)، بلا buildWindow + scrollTo لبداية الصفحة.
+      var w = document.getElementById('same-continuous-wrapper');
+      if(w && w.style.display!=='none'){
+        if(window._mushafRebuildContinuous) window._mushafRebuildContinuous();
       }
     }catch(e){}
   }
   (function(){
     try{
+      if(window._mushafSingleSetItemHook) return;
+      window._mushafSingleSetItemHook = true;
       var origSetItem = localStorage.setItem;
       localStorage.setItem = function(k,v){
         var res = origSetItem.call(this,k,v);
         if(k && (k.indexOf('mushaf-luxury')!==-1 || k.indexOf('mushaf-')!==-1)){
+          try{ window.dispatchEvent(new CustomEvent('mushaf-settings-changed')); }catch(e){}
           setTimeout(onSettingsChanged, 10);
         }
         return res;
@@ -13271,8 +13196,6 @@ function needsFullRebuild(oldS, newS){
   var _isBuilding=false;
   var _buildGen=0; var _fillTimer=null; var _filling=false;
   function buildWindow(centerPage){
-    if(!window.MushafData || !window.MushafData.ready) return null;
-    if(!window.N_ || !window.N_.length) return null;
     if(_isBuilding){
       var existing=document.getElementById('same-continuous-wrapper');
       if(existing) return existing.querySelector('[data-page="'+centerPage+'"]') || null;
@@ -13448,8 +13371,6 @@ function needsFullRebuild(oldS, newS){
   window._reSetupContinuousObservers = function(){ setupObservers(); setupVisibleObserver(); };
   window._mushafRebuildContinuous = function(){
     try{
-      if(!window.MushafData || !window.MushafData.ready) return;
-      if(!window.N_ || !window.N_.length) return;
       var w=document.getElementById('same-continuous-wrapper');
       if(!w) return;
       if(!document.body.classList.contains('mushaf-continuous-mode')) return;
@@ -14517,15 +14438,7 @@ function refreshMarks(){
     document.addEventListener('click', function(){
       try{ setTimeout(checkPageChange, 280); }catch(err){}
     });
-    try{
-      var _origSetItem = localStorage.setItem.bind(localStorage);
-      localStorage.setItem = function(k,v){
-        try{ _origSetItem(k,v); }catch(er){ try{ localStorage.__proto__.setItem.call(localStorage,k,v);}catch(e){} }
-        if(k && k.indexOf('mushaf-luxury')>-1){
-          setTimeout(checkPageChange, 180);
-        }
-      };
-    }catch(e){}
+    // لا hook هنا: الـ setItem الواحد فوق هو اللي بيبعت 'mushaf-settings-changed'، والمراقب بيسمعه فوق. بلا سلسلة hooks.
   }catch(e){ console.log('bookmark observer',e); }
 })();
 
@@ -19117,34 +19030,82 @@ async function playAyah(surah, ayah, gid, qref){
   function getTabData(tabId){ try{ var m = window.MIZAN || {}; if(tabId==='bayan') return m.bayan; if(tabId==='riwayi') return m.riwayi; if(tabId==='akhar') return m.akhar; return null; }catch(_){ return null; } }
   function normRef(r){ r = String(r || '').trim().replace(/\s+/g,''); var p = r.split('-')[0].split(':'); if(p.length<2) return ''; var s = parseInt(p[0],10), ay = parseInt(p[1],10); if(!s || !ay) return ''; return s + ':' + ay; }
   function extractText(v){ if(v==null) return ''; if(typeof v==='string') return v; if(typeof v==='object'){ return v.text || v.tafsir || v.content || v.bayan || v.explanation || ''; } return String(v); }
-  function getTafsirForRef(ref, tabId){
-    var nref = normRef(ref);
-    if(!nref) return '';
-    var data = getTabData(tabId || getActiveId());
-    if(!data) return '';
-    if(Array.isArray(data)){
-      for(var i=0;i<data.length;i++){ var it = data[i]; if(!it) continue; var k = it.ref || it.ayah || it.key || it.id || ''; if(normRef(k)===nref) return extractText(it); }
-      return '';
+  function parseRangeKey(key){
+    var k = String(key||'').trim();
+    if(!k) return null;
+    var colon = k.indexOf(':');
+    if(colon<0) return null;
+    var surah = parseInt(k.slice(0,colon),10);
+    var rest = k.slice(colon+1);
+    if(!surah || !rest) return null;
+    if(rest.indexOf('-')>=0){
+      var pp = rest.split('-');
+      var a1 = parseInt(pp[0],10);
+      var a2str = String(pp[1]||'').trim();
+      var a2 = a1;
+      if(a2str.indexOf(':')>=0){
+        var pp2 = a2str.split(':');
+        a2 = parseInt(pp2[1],10);
+        var s2 = parseInt(pp2[0],10);
+        if(s2 && s2!==surah){ return {surah:surah, from:a1, to:a2, endSurah:s2, label:k}; }
+      } else {
+        a2 = parseInt(a2str,10) || a1;
+      }
+      if(!a1 || !a2) return null;
+      return {surah:surah, from:Math.min(a1,a2), to:Math.max(a1,a2), label:k};
     }
-    if(data[nref]!=null) return extractText(data[nref]);
-    if(data.byRange && data.byRange[nref]!=null) return extractText(data.byRange[nref]);
-    if(data.data && data.data[nref]!=null) return extractText(data.data[nref]);
-    if(data.byRange){
-      var keys = Object.keys(data.byRange);
+    var a = parseInt(rest,10);
+    if(!a) return null;
+    return {surah:surah, from:a, to:a, label:k};
+  }
+  function findTafsir(tabId, surah, ayah){
+    var data = getTabData(tabId);
+    if(!data) return null;
+    if(Array.isArray(data)){
+      for(var i=0;i<data.length;i++){
+        var it = data[i]; if(!it) continue;
+        var k = it.ref || it.ayah || it.key || it.id || '';
+        var pr = parseRangeKey(k);
+        if(pr && pr.surah===surah && ayah>=pr.from && ayah<=pr.to){
+          var txt = extractText(it);
+          if(txt) return {text:txt, rangeLabel:pr.label, from:pr.from, to:pr.to};
+        }
+        if(normRef(k)===surah+':'+ayah){
+          var txt2 = extractText(it);
+          if(txt2) return {text:txt2, rangeLabel:k, from:ayah, to:ayah};
+        }
+      }
+      return null;
+    }
+    var byRange = data.byRange || null;
+    if(byRange){
+      var keys = Object.keys(byRange);
       for(var j=0;j<keys.length;j++){
-        var range = keys[j];
-        if(range.indexOf('-')>=0){
-          var parts = range.split('-');
-          var start = normRef(parts[0]); var end = normRef(parts[1]);
-          var sRef = nref.split(':'); var sStart = start.split(':'); var sEnd = end.split(':');
-          var cur = parseInt(sRef[0],10)*1000 + parseInt(sRef[1],10);
-          var st = parseInt(sStart[0],10)*1000 + parseInt(sStart[1],10);
-          var en = parseInt(sEnd[0],10)*1000 + parseInt(sEnd[1],10);
-          if(cur>=st && cur<=en) return extractText(data.byRange[range]);
+        var pr2 = parseRangeKey(keys[j]);
+        if(pr2 && pr2.surah===surah && ayah>=pr2.from && ayah<=pr2.to){
+          var txt3 = extractText(byRange[keys[j]]);
+          if(txt3) return {text:txt3, rangeLabel:keys[j], from:pr2.from, to:pr2.to};
         }
       }
     }
-    return '';
+    var direct = data[surah+':'+ayah];
+    if(direct!=null){
+      var txt4 = extractText(direct);
+      if(txt4) return {text:txt4, rangeLabel:surah+':'+ayah, from:ayah, to:ayah};
+    }
+    var d2 = data.data || null;
+    if(d2 && d2[surah+':'+ayah]!=null){
+      var txt5 = extractText(d2[surah+':'+ayah]);
+      if(txt5) return {text:txt5, rangeLabel:surah+':'+ayah, from:ayah, to:ayah};
+    }
+    return null;
+  }
+  function getTafsirForRef(ref, tabId){
+    var nref = normRef(ref);
+    if(!nref) return '';
+    var pp = nref.split(':');
+    var f = findTafsir(tabId || getActiveId(), parseInt(pp[0],10), parseInt(pp[1],10));
+    return f ? f.text : '';
   }
   function getAllForActive(){
     var tabId = getActiveId();
@@ -19184,75 +19145,6 @@ async function playAyah(surah, ayah, gid, qref){
     var btns=el.querySelectorAll('[data-tafsir-tab]');
     for(var j=0;j<btns.length;j++){ (function(b){ b.addEventListener('click', function(){ setActiveId(b.getAttribute('data-tafsir-tab')); renderManagerInto(el); try{ document.dispatchEvent(new Event('mushaf-tafsir-changed')); }catch(_){} }); })(btns[j]); }
   }
-  function getTafsirStatus(tabId){
-    try{
-      var m = window.MIZAN || {};
-      var data = null;
-      if(tabId==='bayan') data = m.bayan; else if(tabId==='riwayi') data = m.riwayi; else if(tabId==='akhar') data = m.akhar;
-      if(data) return 'loaded';
-      var loaded = window.MushafData && window.MushafData.loaded ? window.MushafData.loaded : {};
-      var fileMap = { bayan: 'al-mizan-bayan.json', riwayi: 'al-mizan-bahth-riwayi.json', akhar: 'al-mizan-bahth-akhar.json' };
-      var f = fileMap[tabId] || '';
-      if(f && loaded[f] === false) return 'failed';
-      if(window.MushafData && !window.MushafData.ready) return 'loading';
-      return 'failed';
-    }catch(_){ return 'failed'; }
-  }
-  function tabLabel(id){ for(var i=0;i<TABS.length;i++){ if(TABS[i].id===id) return TABS[i].label; } return id; }
-  function openTafsirStory(ref, preferredId, highlightText){
-    var nref = normRef(typeof ref === 'object' && ref && ref.ref ? ref.ref : ref);
-    var surah = 0, ayah = 0;
-    if(nref){ var pp = nref.split(':'); surah = parseInt(pp[0],10) || 0; ayah = parseInt(pp[1],10) || 0; }
-    var old = document.getElementById('sm-tafsir-story-v2');
-    if(old) old.remove();
-    var m = document.createElement('div');
-    m.id = 'sm-tafsir-story-v2';
-    m.style.cssText = 'position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:0;z-index:2147483652;background:rgba(0,0,0,0.45);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);';
-    var active = preferredId || getActiveId();
-    function escH(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-    function renderStory(tabId){
-      setActiveId(tabId);
-      active = tabId;
-      var status = getTafsirStatus(tabId);
-      var txt = '';
-      if(status === 'loaded') txt = getTafsirForRef(nref, tabId);
-      var bodyHtml = '';
-      var srcHtml = '';
-      if(status === 'failed'){
-        bodyHtml = '<div style="padding:16px;text-align:center;"><div style="font-weight:700;margin-bottom:6px;">التفسير ما تحمل</div><div style="font-size:12px;opacity:0.7;line-height:1.8;">ملف الميزان ' + escH(tabId) + ' فشل تحميله من www/. النص والهيكل شغالين، بس الميزان ما وصل.</div><button id="sm-tafsir-retry" style="margin-top:12px;padding:10px 18px;border-radius:999px;border:none;background:#0F3D2E;color:#FDF6E3;font-weight:700;cursor:pointer;">إعادة المحاولة</button></div>';
-      } else if(status === 'loading'){
-        bodyHtml = '<div style="padding:16px;text-align:center;">جارٍ تحميل التفسير...</div>';
-      } else if(!txt){
-        bodyHtml = '<div style="padding:16px;text-align:center;">لا يوجد تفسير لهذه الآية في ' + escH(tabLabel(tabId)) + '.</div>';
-      } else {
-        var hl = (typeof highlightText === 'string' && highlightText.trim().length > 0) ? highlightText.trim() : '';
-        var shown = txt;
-        if(hl && shown.indexOf(hl) >= 0){ shown = shown.split(hl).join('<mark style="background:#FDE68A;padding:0 2px;border-radius:4px;">' + escH(hl) + '</mark>'); shown = shown.replace(/&lt;mark/g, '<mark').replace(/&gt;/g, '>').replace(/&quot;/g, '"'); }
-        else { shown = escH(shown); }
-        bodyHtml = '<div style="padding:16px;line-height:2;white-space:pre-wrap;word-break:break-word;">' + shown + '</div>';
-        srcHtml = 'الميزان - ' + escH(tabLabel(tabId));
-      }
-      var tabsHtml = '';
-      for(var i=0;i<TABS.length;i++){ var on = TABS[i].id === tabId; tabsHtml += '<button data-tafsir-story-tab="' + TABS[i].id + '" style="padding:8px 14px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid var(--g-border);background:' + (on ? 'var(--g-btn-bg)' : 'var(--g-card)') + ';color:' + (on ? 'var(--g-btn-text)' : 'var(--g-text)') + ';">' + TABS[i].label + '</button>'; }
-      m.innerHTML = '<div style="background:var(--g-card);color:var(--g-text);width:100%;max-width:800px;height:92vh;border-radius:20px 20px 0 0;overflow:hidden;display:flex;flex-direction:column;border:1px solid var(--g-border);box-shadow:0 -10px 40px rgba(0,0,0,0.2);direction:rtl;">'
-        + '<div style="padding:14px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--g-border);flex-shrink:0;">'
-        + '<div style="text-align:right;"><div style="font-weight:bold;font-size:16px;">التفسير - آية ' + escH(nref || '') + '</div><div style="font-size:11px;opacity:0.6;margin-top:2px;">' + escH(srcHtml) + '</div></div>'
-        + '<button id="sm-tafsir-story-v2-close" style="width:36px;height:36px;border-radius:50%;background:var(--g-card);border:1px solid var(--g-border);cursor:pointer;font-size:16px;">✕</button></div>'
-        + '<div style="padding:10px 16px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--g-border);flex-shrink:0;">' + tabsHtml + '</div>'
-        + '<div id="sm-tafsir-story-body" style="flex:1;overflow-y:auto;">' + bodyHtml + '</div></div>';
-      var closeBtn = m.querySelector('#sm-tafsir-story-v2-close');
-      if(closeBtn) closeBtn.onclick = function(){ m.remove(); };
-      m.onclick = function(e){ if(e.target === m) m.remove(); };
-      var tabBtns = m.querySelectorAll('[data-tafsir-story-tab]');
-      for(var j=0;j<tabBtns.length;j++){ (function(b){ b.onclick = function(){ renderStory(b.getAttribute('data-tafsir-story-tab')); }; })(tabBtns[j]); }
-      var retry = m.querySelector('#sm-tafsir-retry');
-      if(retry) retry.onclick = function(){ try{ if(window.MushafData && window.MushafData.load) window.MushafData.load().then(function(){ renderStory(tabId); }); }catch(_){} };
-    }
-    document.body.appendChild(m);
-    renderStory(active);
-    return m;
-  }
-  window.openTafsirStory = openTafsirStory;
   window.openTafsir = openTafsirManager;
   window.TafsirManager = { openManager: openTafsirManager, renderInto: renderManagerInto, getIndex: function(){ return Promise.resolve(TABS); }, getVisible: function(){ return Promise.resolve(TABS); }, importFile: function(){ try{ alert('التفسير الأساسي من www/، لا يحتاج استيراد.'); }catch(_){} }, exportTafsir: function(){ try{ alert('التفسير الأساسي من www/، لا يحتاج تصدير.'); }catch(_){} }, deleteTafsir: function(){ try{ alert('التفسير الأساسي لا يحذف.'); }catch(_){} }, toggleVisible: function(){}, getActiveId: getActiveId, setActiveId: setActiveId };
   window.getTafsirForRef = getTafsirForRef;
