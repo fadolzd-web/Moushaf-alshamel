@@ -7315,25 +7315,56 @@ var S_=[
 var N_ = (function(){
   var placeholder = [];
   for(var i=1;i<=604;i++) placeholder.push({page:i, text:""});
-  try{
-    var xhr = new XMLHttpRequest();
-    xhr.open('GET', 'quran-mujawwad.json', false);
-    xhr.send(null);
-    if(xhr.status===200 || xhr.status===0){
-      var txt = xhr.responseText;
-      if(txt && txt.length>100000){
-        var data = JSON.parse(txt);
-        var pages = data.pages || data;
-        if(Array.isArray(pages) && pages.length===604){
-          window.__QURAN_TEXT_STATUS__ = 'from-json-file';
-          window.__QURAN_TEXT_SOURCE__ = 'quran-mujawwad.json';
-          return pages;
-        }
-      }
-    }
-  }catch(e){}
   window.__QURAN_TEXT_STATUS__ = 'placeholder';
   window.__QURAN_TEXT_SOURCE__ = 'none';
+  function mutatePages(pages){
+    try{
+      for(var k=0;k<pages.length;k++) placeholder[k]=pages[k];
+      placeholder.length=pages.length;
+      try{ window.N_=placeholder; globalThis.N_=placeholder; }catch(e){}
+      try{ window.QuranFlexibleDB = window.QuranFlexibleDB||{}; window.QuranFlexibleDB.pages=placeholder; }catch(e){}
+      try{ if(window.MushafR && window.MushafR!==placeholder){ for(var j=0;j<pages.length;j++) window.MushafR[j]=pages[j]; window.MushafR.length=pages.length; } }catch(e){}
+      try{ if(window.MushafPagesData && window.MushafPagesData!==placeholder && window.MushafPagesData!==window.MushafR){ for(var j2=0;j2<pages.length;j2++) window.MushafPagesData[j2]=pages[j2]; window.MushafPagesData.length=pages.length; } }catch(e){}
+      window.__QURAN_TEXT_STATUS__='from-json-file'; window.__QURAN_TEXT_SOURCE__='quran-mujawwad.json';
+      try{
+        var cur=1; try{ var st=JSON.parse(localStorage.getItem('mushaf-luxury-v2')||'{}'); if(st.currentPage) cur=st.currentPage; }catch(e){}
+        var other=(cur===1?2:1);
+        function goBack(){ try{ if(window.goToPage) window.goToPage(cur); else if(window.__pageSetter) window.__pageSetter(cur); }catch(e){} }
+        if(window.goToPage){ window.goToPage(other); setTimeout(goBack, 300); }
+        else if(window.__pageSetter){ window.__pageSetter(other); setTimeout(goBack, 300); }
+      }catch(e){}
+    }catch(e){}
+  }
+  function fetchOne(url){
+    return fetch(url).then(function(r){ if(!r.ok) throw new Error("no"); return r.text(); }).then(function(txt){
+      if(!txt || txt.length<100000) throw new Error("short");
+      var data=JSON.parse(txt); var pages=data.pages||data;
+      if(!Array.isArray(pages) || pages.length!==604) throw new Error("bad");
+      mutatePages(pages); return true;
+    });
+  }
+  function tryLoad(){
+    if(window.__QURAN_TEXT_STATUS__==='from-json-file' && placeholder[0] && placeholder[0].text) return;
+    fetchOne('quran-mujawwad.json').catch(function(){ return fetchOne('mushaf-text.json'); }).catch(function(){
+      try{
+        var FS=window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+        if(FS){
+          return FS.readFile({path:'mushaf-text.json', directory:'DATA', encoding:'utf8'}).then(function(r){
+            var txt=r && r.data; if(!txt) throw new Error("no fs");
+            var d=JSON.parse(txt); var pp=d.pages||d; if(Array.isArray(pp) && pp.length===604) mutatePages(pp);
+          }).catch(function(){
+            return FS.readFile({path:'quran-mujawwad.json', directory:'DATA', encoding:'utf8'}).then(function(r2){
+              var t2=r2 && r2.data; if(!t2) throw new Error("no fs2");
+              var d2=JSON.parse(t2); var pp2=d2.pages||d2; if(Array.isArray(pp2) && pp2.length===604) mutatePages(pp2);
+            });
+          });
+        }
+      }catch(e){}
+      return Promise.resolve();
+    });
+  }
+  setTimeout(tryLoad, 600);
+  setTimeout(tryLoad, 3000);
   return placeholder;
 })();
 try{ window.N_=N_; globalThis.N_=N_; window.QuranFlexibleDB = window.QuranFlexibleDB||{}; window.QuranFlexibleDB.pages=N_; window.QuranPagesCount=N_.length; }catch(e){}
