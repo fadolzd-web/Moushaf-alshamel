@@ -1381,12 +1381,19 @@ window.HIZB_MARKERS_36 = {
 <div id="mushaf-loading" style="position:fixed;inset:0;z-index:99999;background:#FDF6E3;color:#0F3D2E;display:flex;align-items:center;justify-content:center;font-family:'Amiri',serif;font-size:18px;font-weight:700;">جاري تحميل المصحف...</div>
 <script id="mushaf-data-v1">
 /* MushafData - طبقة التحميل الوحيدة، من www/ مباشرة، قبل اقلاع React */
+/* قاعدة: كل ملف لحاله. فشل ملف واحد لا يوقع التسعة الباقين. */
 (function(){
   "use strict";
   window.N_ = window.N_ || [];
-  window.MushafData = { ready: false, error: null };
+  window.MushafData = { ready: false, error: null, errors: {}, loaded: {} };
   window.MIZAN = { bayan: null, riwayi: null, akhar: null, index: null, topics: null };
-  function j(u){ return fetch(u).then(function(r){ if(!r.ok) throw new Error(u); return r.json(); }); }
+  var FILES = ['quran-mujawwad.json','mushaf-structure.json','mushaf-fonts.json','quran-roots.json','topics.json','al-mizan-bayan.json','al-mizan-bahth-riwayi.json','al-mizan-bahth-akhar.json','al-mizan-index.json','al-mizan-topics.json'];
+  function j(u){
+    return fetch(u).then(function(r){
+      if(!r.ok) throw new Error(u + ' HTTP ' + r.status);
+      return r.json();
+    }).then(function(data){ return { ok: true, url: u, data: data }; }).catch(function(e){ return { ok: false, url: u, error: e }; });
+  }
   function applyFonts(fonts){
     try{
       var old = document.getElementById('mushaf-dynamic-fonts');
@@ -1403,38 +1410,83 @@ window.HIZB_MARKERS_36 = {
       document.head.appendChild(st);
     }catch(_){}
   }
+  function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function showError(){
+    try{
+      var el = document.getElementById('mushaf-loading');
+      if(!el) return;
+      var list = '';
+      for(var i=0;i<FILES.length;i++){
+        var u = FILES[i];
+        var ok = window.MushafData.loaded[u];
+        list += '<div style="display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid rgba(15,61,46,0.12);font-size:13px;"><span style="font-family:monospace;direction:ltr;">' + esc(u) + '</span><span>' + (ok ? 'تم' : 'فشل') + '</span></div>';
+      }
+      el.style.display = 'flex';
+      el.style.flexDirection = 'column';
+      el.style.padding = '24px';
+      el.style.overflowY = 'auto';
+      el.innerHTML = '<div style="max-width:480px;width:100%;margin:auto;text-align:center;"><div style="font-size:20px;font-weight:700;margin-bottom:8px;">ما تحملت البيانات الأساسية</div><div style="font-size:13px;opacity:0.8;margin-bottom:12px;">النص والهيكل لازم يتحملوا من www/ بجانب التطبيق. اذا ملف فشل، البيلد ما نسخه الى www/، او اسمه غلط، او محتواه مكسور.</div><div style="text-align:right;background:#fff;border:1px solid rgba(15,61,46,0.2);border-radius:12px;padding:12px;margin-bottom:12px;">' + list + '</div><button onclick="window.MushafData.load()" style="width:100%;padding:12px;border-radius:999px;border:none;background:#0F3D2E;color:#FDF6E3;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px;">إعادة المحاولة</button><button onclick="window.MushafData.continueAnyway()" style="width:100%;padding:12px;border-radius:999px;border:1px solid #0F3D2E;background:transparent;color:#0F3D2E;font-weight:700;font-size:14px;cursor:pointer;">فتح المصحف فارغ</button></div>';
+    }catch(_){}
+  }
+  window.MushafData.continueAnyway = function(){
+    try{ window.MushafData.ready = true; document.dispatchEvent(new Event('mushaf-data-ready')); }catch(_){}
+  };
   window.MushafData.load = function(){
-    return Promise.all([
-      j('quran-mujawwad.json'),
-      j('mushaf-structure.json'),
-      j('mushaf-fonts.json'),
-      j('quran-roots.json'),
-      j('topics.json'),
-      j('al-mizan-bayan.json'),
-      j('al-mizan-bahth-riwayi.json'),
-      j('al-mizan-bahth-akhar.json'),
-      j('al-mizan-index.json'),
-      j('al-mizan-topics.json')
-    ]).then(function(a){
-      var pages = a[0].pages || a[0];
-      window.N_.length = 0;
-      for(var i=0;i<pages.length;i++) window.N_.push(pages[i]);
-      window.QuranNewDB_Raw = a[1].data || a[1];
-      if(window.QuranNewDB_Raw && window.QuranNewDB_Raw.juz) window.QuranJuz = window.QuranNewDB_Raw.juz;
-      if(window.QuranNewDB_Raw && window.QuranNewDB_Raw.hizb) window.QuranHizb = window.QuranNewDB_Raw.hizb;
-      var fonts = (a[2].fonts || a[2]);
-      if(Array.isArray(fonts)) applyFonts(fonts);
-      window.QURAN_ROOTS = a[3].roots || a[3];
-      window.QURAN_TOPICS_500 = a[4].topics || a[4];
-      window.MIZAN = { bayan: a[5], riwayi: a[6], akhar: a[7], index: a[8], topics: a[9] };
-      window.MIZAN_UNIFIED = { byRange: (a[8] && a[8].byRange) || {}, buhuth: (a[8] && a[8].buhuth) || [], loaded: true, loading: false };
-      window.MushafData.ready = true;
-      document.dispatchEvent(new Event('mushaf-data-ready'));
-    }).catch(function(e){
-      window.MushafData.error = e;
-      window.MushafData.ready = true;
-      try{ console.warn('MushafData load failed', e); }catch(_){}
-      document.dispatchEvent(new Event('mushaf-data-ready'));
+    try{
+      var el = document.getElementById('mushaf-loading');
+      if(el){ el.style.display = 'flex'; el.style.flexDirection = 'column'; el.innerHTML = 'جاري تحميل المصحف...'; }
+    }catch(_){}
+    var promises = [];
+    for(var i=0;i<FILES.length;i++) promises.push(j(FILES[i]));
+    return Promise.all(promises).then(function(results){
+      var byUrl = {};
+      window.MushafData.errors = {};
+      window.MushafData.loaded = {};
+      for(var k=0;k<results.length;k++){
+        var r = results[k];
+        byUrl[r.url] = r;
+        window.MushafData.loaded[r.url] = !!r.ok;
+        if(!r.ok) window.MushafData.errors[r.url] = r.error;
+        try{ console.log('MushafData ' + r.url + ' ' + (r.ok ? 'OK' : 'FAIL')); }catch(_){}
+      }
+      var a0 = byUrl['quran-mujawwad.json'];
+      var a1 = byUrl['mushaf-structure.json'];
+      var a2 = byUrl['mushaf-fonts.json'];
+      var a3 = byUrl['quran-roots.json'];
+      var a4 = byUrl['topics.json'];
+      var a5 = byUrl['al-mizan-bayan.json'];
+      var a6 = byUrl['al-mizan-bahth-riwayi.json'];
+      var a7 = byUrl['al-mizan-bahth-akhar.json'];
+      var a8 = byUrl['al-mizan-index.json'];
+      var a9 = byUrl['al-mizan-topics.json'];
+      var pagesOk = false;
+      if(a0 && a0.ok){
+        var pages = a0.data.pages || a0.data;
+        if(Array.isArray(pages) && pages.length){
+          window.N_.length = 0;
+          for(var i2=0;i2<pages.length;i2++) window.N_.push(pages[i2]);
+          pagesOk = true;
+        }
+      }
+      var structOk = false;
+      if(a1 && a1.ok){
+        var st = a1.data.data || a1.data;
+        if(st && st.surahs){ window.QuranNewDB_Raw = st; if(st.juz) window.QuranJuz = st.juz; if(st.hizb) window.QuranHizb = st.hizb; structOk = true; }
+      }
+      if(a2 && a2.ok){ var fonts = (a2.data.fonts || a2.data); if(Array.isArray(fonts)) applyFonts(fonts); }
+      if(a3 && a3.ok){ window.QURAN_ROOTS = a3.data.roots || a3.data; }
+      if(a4 && a4.ok){ window.QURAN_TOPICS_500 = a4.data.topics || a4.data; }
+      window.MIZAN = { bayan: (a5 && a5.ok) ? a5.data : null, riwayi: (a6 && a6.ok) ? a6.data : null, akhar: (a7 && a7.ok) ? a7.data : null, index: (a8 && a8.ok) ? a8.data : null, topics: (a9 && a9.ok) ? a9.data : null };
+      if(a8 && a8.ok){ window.MIZAN_UNIFIED = { byRange: (a8.data && a8.data.byRange) || {}, buhuth: (a8.data && a8.data.buhuth) || [], loaded: true, loading: false }; }
+      if(pagesOk && structOk){
+        window.MushafData.ready = true;
+        window.MushafData.error = null;
+        document.dispatchEvent(new Event('mushaf-data-ready'));
+      } else {
+        window.MushafData.ready = false;
+        window.MushafData.error = new Error('critical missing: pages=' + pagesOk + ' structure=' + structOk);
+        showError();
+      }
     });
   };
   window.MushafData.load();
