@@ -205,7 +205,7 @@ jobs:
           if os.path.exists(cfg_path):
               cfg = json.load(open(cfg_path, encoding="utf-8"))
               plugins = cfg.get("plugins", {})
-              plugins["SplashScreen"] = {"backgroundColor": icon_green, "showSpinner": False, "launchShowDuration": 0}
+              plugins["SplashScreen"] = {"backgroundColor": icon_green, "showSpinner": False, "launchShowDuration": 0, "launchAutoHide": False}
               cfg["plugins"] = plugins
               json.dump(cfg, open(cfg_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
               print("capacitor.config.json SplashScreen:", icon_green)
@@ -258,7 +258,7 @@ jobs:
                   print("Skip config:", cfg_path, e)
                   continue
               plugins = cfg.get("plugins", {})
-              plugins["SplashScreen"] = {"backgroundColor": icon_green, "showSpinner": False, "launchShowDuration": 0}
+              plugins["SplashScreen"] = {"backgroundColor": icon_green, "showSpinner": False, "launchShowDuration": 0, "launchAutoHide": False}
               cfg["plugins"] = plugins
               json.dump(cfg, open(cfg_path, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
               print("Packaged config SplashScreen:", cfg_path, icon_green)
