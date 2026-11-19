@@ -1390,7 +1390,41 @@ window.HIZB_MARKERS_36 = {
   window.MushafData = { ready: false, error: null, errors: {}, loaded: {} };
   window.MIZAN = { bayan: null, riwayi: null, akhar: null, index: null, topics: null };
   window.AMTHAL = { tafsir: null, index: null, topics: null };
-  var FILES = ['quran-mujawwad.json','mushaf-structure.json','mushaf-fonts.json','quran-roots.json','topics.json','al-mizan-bayan.json','al-mizan-bahth-riwayi.json','al-mizan-bahth-akhar.json','al-mizan-index.json','al-mizan-topics.json','al-amthal-tafsir.json','al-amthal-index.json','al-amthal-topics.json'];
+  window.mergeAmthal = function(t1, t2, idx){
+    try{
+      var b1 = (t1 && t1.byRange) || {};
+      var b2 = (t2 && t2.byRange) || {};
+      var i1 = (t1 && t1.surahIntros) || {};
+      var i2 = (t2 && t2.surahIntros) || {};
+      var byRange = {};
+      var keys1 = Object.keys(b1); for(var i=0;i<keys1.length;i++) byRange[keys1[i]] = b1[keys1[i]];
+      var keys2 = Object.keys(b2); for(var j=0;j<keys2.length;j++) byRange[keys2[j]] = b2[keys2[j]];
+      var intros = {};
+      var ik1 = Object.keys(i1); for(var k=0;k<ik1.length;k++) intros[ik1[k]] = i1[ik1[k]];
+      var ik2 = Object.keys(i2); for(var l=0;l<ik2.length;l++) intros[ik2[l]] = i2[ik2[l]];
+      var nameMap = {};
+      try{ var sl = (idx && idx.surahs) || []; for(var s=0;s<sl.length;s++){ if(sl[s] && sl[s].surah) nameMap[sl[s].surah] = sl[s].name || ''; } }catch(_){}
+      var buhuth = [];
+      var mulahazat = [];
+      var allKeys = Object.keys(byRange);
+      for(var m=0;m<allKeys.length;m++){
+        var key = allKeys[m];
+        var e = byRange[key]; if(!e) continue;
+        var bl = e.buhuth || [];
+        for(var bi=0;bi<bl.length;bi++){ if(bl[bi]) buhuth.push({title: bl[bi].title || '', ref: key, surah: e.surah, from: e.from, to: e.to, surahName: nameMap[e.surah] || ''}); }
+        var ml = e.mulahazat || [];
+        for(var mi=0;mi<ml.length;mi++){ if(ml[mi]) mulahazat.push({title: ml[mi].title || '', ref: key, surah: e.surah, from: e.from, to: e.to, surahName: nameMap[e.surah] || ''}); }
+      }
+      var meta = {};
+      try{
+        var m1 = (t1 && t1.meta) || {};
+        var m2 = (t2 && t2.meta) || {};
+        meta = { source: m1.source || m2.source || '', author: m1.author || m2.author || '', volumes: m1.volumes || m2.volumes || 20, entries: allKeys.length, buhuth: buhuth.length, mulahazat: mulahazat.length, surahs: Object.keys(intros).length, built_from: 'merged al-amthal-tafsir-1 + al-amthal-tafsir-2' };
+      }catch(_){}
+      return { tafsir: { meta: meta, byRange: byRange, surahIntros: intros }, unified: { byRange: byRange, buhuth: buhuth, mulahazat: mulahazat } };
+    }catch(_){ return null; }
+  };
+  var FILES = ['quran-mujawwad.json','mushaf-structure.json','mushaf-fonts.json','quran-roots.json','topics.json','al-mizan-bayan.json','al-mizan-bahth-riwayi.json','al-mizan-bahth-akhar.json','al-mizan-index.json','al-mizan-topics.json','al-amthal-tafsir-1.json','al-amthal-tafsir-2.json','al-amthal-index.json','al-amthal-topics.json'];
   function j(u){
     return fetch(u).then(function(r){
       if(!r.ok) throw new Error(u + ' HTTP ' + r.status);
@@ -1464,9 +1498,10 @@ window.HIZB_MARKERS_36 = {
       var a7 = byUrl['al-mizan-bahth-akhar.json'];
       var a8 = byUrl['al-mizan-index.json'];
       var a9 = byUrl['al-mizan-topics.json'];
-      var a10 = byUrl['al-amthal-tafsir.json'];
-      var a11 = byUrl['al-amthal-index.json'];
-      var a12 = byUrl['al-amthal-topics.json'];
+      var a10 = byUrl['al-amthal-tafsir-1.json'];
+      var a11 = byUrl['al-amthal-tafsir-2.json'];
+      var a12 = byUrl['al-amthal-index.json'];
+      var a13 = byUrl['al-amthal-topics.json'];
       var pagesOk = false;
       if(a0 && a0.ok){
         var pages = a0.data.pages || a0.data;
@@ -1505,11 +1540,16 @@ window.HIZB_MARKERS_36 = {
       var _mTopics = unwrapMizan((a9 && a9.ok) ? a9.data : null);
       window.MIZAN = { bayan: _mBayan, riwayi: _mRiwayi, akhar: _mAkhar, index: _mIndex, topics: _mTopics };
       if(_mIndex){ window.MIZAN_UNIFIED = { byRange: _mIndex.byRange || {}, buhuth: _mIndex.buhuth || [], loaded: true, loading: false }; }
-      var _amTafsir = unwrapMizan((a10 && a10.ok) ? a10.data : null);
-      var _amIndex = unwrapMizan((a11 && a11.ok) ? a11.data : null);
-      var _amTopics = unwrapMizan((a12 && a12.ok) ? a12.data : null);
+      var _amTafsir1 = unwrapMizan((a10 && a10.ok) ? a10.data : null);
+      var _amTafsir2 = unwrapMizan((a11 && a11.ok) ? a11.data : null);
+      var _amIndex = unwrapMizan((a12 && a12.ok) ? a12.data : null);
+      var _amTopics = unwrapMizan((a13 && a13.ok) ? a13.data : null);
+      var _merged = null;
+      try{ _merged = window.mergeAmthal ? window.mergeAmthal(_amTafsir1, _amTafsir2, _amIndex) : null; }catch(_){}
+      var _amTafsir = _merged ? _merged.tafsir : null;
       window.AMTHAL = { tafsir: _amTafsir, index: _amIndex, topics: _amTopics };
-      if(_amIndex){ window.AMTHAL_UNIFIED = { byRange: _amIndex.byRange || {}, buhuth: _amIndex.buhuth || [], mulahazat: _amIndex.mulahazat || [], loaded: true, loading: false }; }
+      if(_merged){ window.AMTHAL_UNIFIED = { byRange: _merged.unified.byRange || {}, buhuth: _merged.unified.buhuth || [], mulahazat: _merged.unified.mulahazat || [], loaded: true, loading: false }; }
+      else if(_amIndex){ window.AMTHAL_UNIFIED = { byRange: _amIndex.byRange || {}, buhuth: _amIndex.buhuth || [], mulahazat: _amIndex.mulahazat || [], loaded: true, loading: false }; }
       if(pagesOk && structOk){
         window.MushafData.ready = true;
         window.MushafData.error = null;
