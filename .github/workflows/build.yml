@@ -216,7 +216,7 @@ jobs:
               if "MUSHAF-SPLASH-BG-FIX" in html:
                   print("HTML fix already present:", html_path)
                   continue
-              style = '<style id="MUSHAF-SPLASH-BG-FIX"></style>'
+              style = '<style id="MUSHAF-SPLASH-BG-FIX">html,body{background:' + icon_green + ' !important}</style>'
               if "<head" in html:
                   html = re.sub(r'(<head[^>]*>)', r'\1' + style, html, count=1)
               else:
@@ -242,7 +242,7 @@ jobs:
               if "MUSHAF-SPLASH-BG-FIX" in html:
                   print("Packaged HTML fix already present:", html_path)
                   continue
-              style = '<style id="MUSHAF-SPLASH-BG-FIX"></style>'
+              style = '<style id="MUSHAF-SPLASH-BG-FIX">html,body{background:' + icon_green + ' !important}</style>'
               if "<head" in html:
                   html = re.sub(r'(<head[^>]*>)', r'\1' + style, html, count=1)
               else:
