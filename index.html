@@ -651,6 +651,22 @@ window.buildBasmala = function(opts){
 .basmala-v2-text{font-size:clamp(8px,3.8vw,19px);color:var(--g-basmala,#0F3D2E);font-weight:700;flex:1 1 auto;min-width:0;text-align:center;white-space:nowrap;font-family:'Amiri',serif}
 .basmala-v2-count{font-size:clamp(8px,2.8vw,14px);color:var(--g-text,#1A1A1A);font-weight:500;white-space:nowrap;flex-shrink:1;min-width:0}
 </style>
+<script id="MUSHAF-EARLY-THEME">
+(function(){
+  try{
+    var raw = localStorage.getItem('mushaf-luxury-complete')||localStorage.getItem('mushaf-luxury-v2')||'{}';
+    var obj = JSON.parse(raw);
+    var name = obj.theme || 'ivory';
+    var g = (window.THEME_DEFAULTS && window.THEME_DEFAULTS[name]) || (window.THEME_DEFAULTS && window.THEME_DEFAULTS.ivory);
+    if(g && g.bg){
+      document.documentElement.style.background = g.bg;
+      document.documentElement.style.setProperty('--g-bg', g.bg);
+      if(g.text) document.documentElement.style.setProperty('--g-text', g.text);
+      if(g.card) document.documentElement.style.setProperty('--g-card', g.card);
+    }
+  }catch(e){}
+})();
+</script>
 </head>
 <body>
 <style id="mushaf-custom-color-picker-css">
@@ -12456,8 +12472,8 @@ html+='<div id="hifz-test-modal" style="display:none; position:fixed; inset:0; b
     var q=_testQuestions[_testIdx]; var ansEl=document.getElementById('hifz-test-answer'); if(!ansEl) return;
     var userAns=ansEl.value.trim(); var fb=document.getElementById('hifz-test-feedback'); var isCorrect=false;
     if(q.type==='fill' || q.type==='next' || q.type==='audioFill'){
-      var cleanUser=userAns.replace(/[^\u0600-\u06FF]/g,''); var cleanCorrect=q.hidden.replace(/[^\u0600-\u06FF]/g,'');
-      isCorrect=cleanUser===cleanCorrect;
+      var cleanUser=cleanForTest(userAns); var cleanCorrect=cleanForTest(q.hidden);
+      isCorrect=cleanUser===cleanCorrect && cleanUser.length>0;
     } else if(q.type==='choice' || q.type==='mutashabih'){ var cu=cleanForTest(userAns); var cc=cleanForTest(q.hidden); isCorrect=cu===cc && cu.length>0 || userAns===q.hidden; if(!isCorrect){ addToErrorBank(q.hidden, q.page, q.type); } }
     else if(q.type==='truefalse'){ var expected=q.isTrue?'صح':'خطأ'; isCorrect=userAns===expected; }
     else if(q.type==='nextAyah' || q.type==='prevAyah'){
@@ -18945,10 +18961,10 @@ async function playAyah(surah, ayah, gid, qref){
     var _t=proTheme();
     var modal=document.createElement('div'); modal.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:99999;padding:16px';
     var card=document.createElement('div'); card.style.cssText='background:'+_t.card+';color:'+_t.text+';border-radius:20px;max-width:400px;width:100%;overflow:hidden';
-    card.innerHTML='<div style="padding:16px;border-bottom:1px solid '+_t.optBorder+';color:'+_t.text+'"><b style="color:'+_t.text+';">إضافة قارئ مخصص</b><div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="tab-hmomen" style="flex:1;padding:8px;border-radius:10px;background:'+_t.optActiveBg+';color:'+_t.optActiveText+';border:1px solid '+_t.optBorder+';font-size:13px">📁 مصدر خاص</button><button type="button" id="tab-any" style="flex:1;padding:8px;border-radius:10px;background:'+_t.optBg+';color:'+_t.optText+';border:1px solid '+_t.optBorder+';font-size:13px">🌐 أي موقع</button></div></div><div style="padding:14px;display:flex;flex-direction:column;gap:10px;color:'+_t.text+'"><input id="pro-custom-name" placeholder="اسم القارئ" style="padding:11px 14px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'"><div id="hmomen-fields" style="display:flex;flex-direction:column;gap:10px"><input id="pro-custom-folder" placeholder="المجلد - مثال: addel أو rafeaalamri-tajweed" style="padding:11px 14px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'"></div><div id="any-fields" style="display:none;flex-direction:column;gap:10px"><input id="pro-custom-url" placeholder="رابط كامل - https://example.com/audio/{SSS}{AAA}.mp3" style="padding:11px 14px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'"></div><div style="display:flex;gap:8px"><button type="button" id="pro-test-url" style="flex:1;padding:10px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'">🔍 اختبار</button><span id="pro-test-result" style="font-size:11px;flex:1;color:'+_t.text+'"></span></div></div><div style="padding:14px;display:flex;gap:10px"><button type="button" id="pro-custom-cancel" style="flex:1;padding:12px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'">إلغاء</button><button type="button" id="pro-custom-save" style="flex:1;padding:12px;border-radius:12px;background:'+_t.btnBg+';color:'+_t.btnText+';border:1px solid '+_t.btnBorder+'">حفظ</button></div>';
+    card.innerHTML='<div style="padding:16px;border-bottom:1px solid '+_t.optBorder+';color:'+_t.text+'"><b style="color:'+_t.text+';">إضافة قارئ مخصص</b><div style="display:flex;gap:8px;margin-top:10px"><button type="button" id="tab-hmomen" disabled style="display:none;flex:1;padding:8px;border-radius:10px;background:'+_t.optActiveBg+';color:'+_t.optActiveText+';border:1px solid '+_t.optBorder+';font-size:13px">📁 مصدر خاص</button><button type="button" id="tab-any" style="flex:1;padding:8px;border-radius:10px;background:'+_t.optActiveBg+';color:'+_t.optActiveText+';border:1px solid '+_t.optBorder+';font-size:13px">🌐 أي موقع</button></div></div><div style="padding:14px;display:flex;flex-direction:column;gap:10px;color:'+_t.text+'"><input id="pro-custom-name" placeholder="اسم القارئ" style="padding:11px 14px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'"><div id="hmomen-fields" style="display:none;flex-direction:column;gap:10px"><input id="pro-custom-folder" placeholder="المجلد - مثال: addel أو rafeaalamri-tajweed" style="padding:11px 14px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'"></div><div id="any-fields" style="display:flex;flex-direction:column;gap:10px"><input id="pro-custom-url" placeholder="رابط كامل - https://example.com/audio/{SSS}{AAA}.mp3" style="padding:11px 14px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'"></div><div style="display:flex;gap:8px"><button type="button" id="pro-test-url" style="flex:1;padding:10px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'">🔍 اختبار</button><span id="pro-test-result" style="font-size:11px;flex:1;color:'+_t.text+'"></span></div></div><div style="padding:14px;display:flex;gap:10px"><button type="button" id="pro-custom-cancel" style="flex:1;padding:12px;border-radius:12px;border:1px solid '+_t.optBorder+';background:'+_t.optBg+';color:'+_t.optText+'">إلغاء</button><button type="button" id="pro-custom-save" style="flex:1;padding:12px;border-radius:12px;background:'+_t.btnBg+';color:'+_t.btnText+';border:1px solid '+_t.btnBorder+'">حفظ</button></div>';
     modal.appendChild(card); document.body.appendChild(modal);
     card.querySelector('#pro-custom-cancel').onclick=function(){ modal.remove(); };
-    var currentTab='hmomen';
+    var currentTab='any';
       var hmomenBtn=card.querySelector('#tab-hmomen'); var anyBtn=card.querySelector('#tab-any');
       var hmomenFields=card.querySelector('#hmomen-fields'); var anyFields=card.querySelector('#any-fields');
       function switchTab(t){ currentTab=t; if(t==='hmomen'){ hmomenBtn.style.background=_t.optActiveBg; hmomenBtn.style.color=_t.optActiveText; anyBtn.style.background=_t.optBg; anyBtn.style.color=_t.optText; hmomenFields.style.display='flex'; anyFields.style.display='none'; } else { anyBtn.style.background=_t.optActiveBg; anyBtn.style.color=_t.optActiveText; hmomenBtn.style.background=_t.optBg; hmomenBtn.style.color=_t.optText; hmomenFields.style.display='none'; anyFields.style.display='flex'; } }
