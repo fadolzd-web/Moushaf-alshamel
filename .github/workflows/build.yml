@@ -269,7 +269,7 @@ jobs:
           echo "STEP 4b OK - heredoc bug FIXED, green FORCED to #247645"
       - name: FIX LEGACY SPLASH FOR OLD PHONES ONLY
         run: |
-          echo "Legacy splash for old phones -> #247645, dome 85%"
+          echo "Legacy splash for old phones -> #247645, dome 60%"
           cat > /tmp/fix_legacy.py <<'PYEOF'
           import os
           from PIL import Image
