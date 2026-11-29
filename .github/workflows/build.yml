@@ -118,6 +118,7 @@ jobs:
           s = bg_splash.resize((900, 900), Image.LANCZOS)
           canvas.paste(s, ((1080 - 900) // 2, (1920 - 900) // 2), s)
           canvas.convert("RGB").save("android/app/src/main/res/drawable/splash.png", "PNG")
+          canvas.convert("RGB").save("www/splash.png", "PNG")
           print("splash.png saved: 1080x1920 on #247645")
           PYEOF
           test -s /tmp/icon_padded_launcher.png || { echo "ERROR: launcher NOT created"; exit 1; }
