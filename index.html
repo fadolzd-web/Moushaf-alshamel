@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<style id="mushaf-early-bg">html,body{background:#247645;}</style>
 <script id="unified-ayah-helpers">
 // ===== باني زر رقم الآية الواحد + اشتقاق التظليل وقت البناء =====
 // باني واحد لكل أزرار الأرقام (رئيسي/ختمية/حفظ/مفضلة): نفس الستايل، نفس التجميع.
@@ -1356,7 +1357,7 @@ window.HIZB_MARKERS_36 = {
   "use strict";
   var SPLASH_HTML = '';
   var _splashHidden = false;
-  function hideNativeSplash(){ if(_splashHidden) return; _splashHidden = true; try{ var C = window.Capacitor; if(C && C.Plugins && C.Plugins.SplashScreen && C.Plugins.SplashScreen.hide){ C.Plugins.SplashScreen.hide(); } }catch(_){} try{ var _el = document.getElementById('mushaf-loading'); if(_el) _el.style.display = 'none'; }catch(_){} }
+  function hideNativeSplash(){ if(_splashHidden) return; _splashHidden = true; try{ var C = window.Capacitor; if(C && C.Plugins && C.Plugins.SplashScreen && C.Plugins.SplashScreen.hide){ C.Plugins.SplashScreen.hide(); } }catch(_){} try{ var _el = document.getElementById('mushaf-loading'); if(_el) _el.style.display = 'none'; }catch(_){} try{ var _eb = document.getElementById('mushaf-early-bg'); if(_eb) _eb.remove(); }catch(_){} }
   window.N_ = window.N_ || [];
   window.MushafData = { ready: false, error: null, errors: {}, loaded: {} };
   window.MIZAN = { bayan: null, riwayi: null, akhar: null, index: null, topics: null };
@@ -1446,7 +1447,7 @@ window.HIZB_MARKERS_36 = {
   window.MushafData.load = function(){
     try{
       var el = document.getElementById('mushaf-loading');
-      if(el){ el.style.display = 'none'; el.innerHTML = ''; }
+      if(el){ el.style.display = 'flex'; }
     }catch(_){}
     var promises = [];
     for(var i=0;i<FILES.length;i++) promises.push(j(FILES[i]));
