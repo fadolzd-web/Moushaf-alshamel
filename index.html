@@ -17442,6 +17442,19 @@ function setPillAyah(text, isName){
     reciter=low(reciter); var s=String(surah).padStart(3,'0'); var a=String(ayah).padStart(3,'0');
     var url='https://hmomen.com/static/app-res/quran/'+reciter+'/'+s+a+'.mp3';
     try{
+      var _baseRecs=getReciters();
+      var _foundBase=_baseRecs.find(function(r){return low(r.folder)===low(reciter);});
+      if(_foundBase && _foundBase.url){
+        url=_foundBase.url;
+        url=url.replace(/\{folder\}/g,reciter).replace(/\{reciter\}/g,reciter)
+               .replace(/\{SSS\}/g,s).replace(/\{AAA\}/g,a)
+               .replace(/\{sss\}/g,s).replace(/\{aaa\}/g,a)
+               .replace(/\{surah\}/g,s).replace(/\{sura\}/g,s).replace(/\{S\}/g,s).replace(/\{s\}/g,s)
+               .replace(/\{ayah\}/g,a).replace(/\{aya\}/g,a).replace(/\{A\}/g,a).replace(/\{a\}/g,a);
+        if(url.endsWith('/')) url = url + s + a + '.mp3';
+      }
+    }catch(e){}
+    try{
       var raw=localStorage.getItem('quran_reciters_custom'); if(raw){ var arr=JSON.parse(raw); var found=arr.find(function(r){return low(r.folder)===low(reciter);}); if(found && found.url){
         url=found.url;
         url=url.replace(/\{folder\}/g,reciter).replace(/\{reciter\}/g,reciter)
@@ -17600,7 +17613,9 @@ function setPillAyah(text, isName){
       {id:'addel',name:'عادل الكربلائي',folder:'addel'},
       {id:'arefalkadhimi',name:'عارف الكاظمي',folder:'arefalkadhimi'},
       {id:'haiderghalbi',name:'حيدر الغالبي',folder:'haiderghalbi'},
-      {id:'rafeaalamri-tajweed',name:'رافع العامري (تجويد)',folder:'rafeaalamri-tajweed'}
+      {id:'rafeaalamri-tajweed',name:'رافع العامري (تجويد)',folder:'rafeaalamri-tajweed'},
+      {id:'husary',name:'محمود خليل الحصري',folder:'husary',url:'https://everyayah.com/data/Husary_128kbps/{SSS}{AAA}.mp3'},
+      {id:'husary-muallim',name:'محمود خليل الحصري (معلم)',folder:'husary-muallim',url:'https://everyayah.com/data/Husary_Muallim_128kbps/{SSS}{AAA}.mp3'}
     ];
     try{
       var keys=['reciters','quran_reciters','audio_reciters','mushaf_reciters'];
@@ -18456,7 +18471,9 @@ async function playAyah(surah, ayah, gid, qref){
       {id:'addel',name:'عادل الكربلائي',folder:'addel'},
       {id:'arefalkadhimi',name:'عارف الكاظمي',folder:'arefalkadhimi'},
       {id:'haiderghalbi',name:'حيدر الغالبي',folder:'haiderghalbi'},
-      {id:'rafeaalamri-tajweed',name:'رافع العامري (تجويد)',folder:'rafeaalamri-tajweed'}
+      {id:'rafeaalamri-tajweed',name:'رافع العامري (تجويد)',folder:'rafeaalamri-tajweed'},
+      {id:'husary',name:'محمود خليل الحصري',folder:'husary',url:'https://everyayah.com/data/Husary_128kbps/{SSS}{AAA}.mp3'},
+      {id:'husary-muallim',name:'محمود خليل الحصري (معلم)',folder:'husary-muallim',url:'https://everyayah.com/data/Husary_Muallim_128kbps/{SSS}{AAA}.mp3'}
     ];
     try{
       var keys=['reciters','quran_reciters','audio_reciters','mushaf_reciters','quran_reciters_custom'];
@@ -18472,6 +18489,19 @@ async function playAyah(surah, ayah, gid, qref){
   function getAudioUrl(reciter, surah, ayah){
     reciter=low(reciter); var s=String(surah).padStart(3,'0'); var a=String(ayah).padStart(3,'0');
     var url='https://hmomen.com/static/app-res/quran/'+reciter+'/'+s+a+'.mp3';
+    try{
+      var _baseRecs=getReciters();
+      var _foundBase=_baseRecs.find(function(r){return low(r.folder)===low(reciter);});
+      if(_foundBase && _foundBase.url){
+        url=_foundBase.url;
+        url=url.replace(/\{folder\}/g,reciter).replace(/\{reciter\}/g,reciter)
+               .replace(/\{SSS\}/g,s).replace(/\{AAA\}/g,a)
+               .replace(/\{sss\}/g,s).replace(/\{aaa\}/g,a)
+               .replace(/\{surah\}/g,s).replace(/\{sura\}/g,s).replace(/\{S\}/g,s).replace(/\{s\}/g,s)
+               .replace(/\{ayah\}/g,a).replace(/\{aya\}/g,a).replace(/\{A\}/g,a).replace(/\{a\}/g,a);
+        if(url.endsWith('/')) url = url + s + a + '.mp3';
+      }
+    }catch(e){}
     try{
       var raw=localStorage.getItem('quran_reciters_custom'); if(raw){ var arr=JSON.parse(raw); var found=arr.find(function(r){return low(r.folder)===low(reciter);}); if(found && found.url){
         url=found.url;
