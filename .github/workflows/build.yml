@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '17'
+          java-version: '21'
       - name: FIX FOLDERS
         run: |
           if [ -d "Www" ]; then mv Www www; fi
@@ -71,7 +71,7 @@ jobs:
           open(tf, "w", encoding="utf-8").write(content)
           print("VersionCode fix done")
           PYEOF
-      - name: FIX DEX + R8 + 16KB - Release only
+      - name: FIX UPGRADE ALL THREE + DEX + R8
         run: |
           python3 - <<'PYEOF'
           import re, os
@@ -117,8 +117,12 @@ jobs:
           tf = "android/app/build.gradle"
           content = open(tf, encoding="utf-8").read()
           orig = content
+          # UPGRADE 3/3 together - NDK 27 for 16KB, only now safe because AGP also raised
           if "ndkVersion" not in content:
               content = re.sub(r"(compileSdk\s*=\s*\d+|compileSdkVersion\s*=\s*\d+)", r"\1\n    ndkVersion = \"27.0.12077973\"", content, count=1)
+          else:
+              content = re.sub(r"ndkVersion\s*=\s*\"[^\"]+\"", 'ndkVersion = "27.0.12077973"', content)
+              content = re.sub(r"ndkVersion\s+\"[^\"]+\"", 'ndkVersion "27.0.12077973"', content)
           if "useLegacyPackaging" not in content:
               if "packagingOptions {" in content:
                   content = content.replace("packagingOptions {", "packagingOptions {\n        jniLibs {\n            useLegacyPackaging = false\n        }", 1)
@@ -134,26 +138,30 @@ jobs:
           if content != orig:
               open(tf, "w", encoding="utf-8").write(content)
               print("android/app/build.gradle release R8 enabled")
+          # UPGRADE ALL THREE TOGETHER - Gradle 8.9 + AGP 8.7.3 + Java 21 (Java done in workflow header)
+          # Gradle wrapper 8.2.1 -> 8.9
+          for wp in ["android/gradle/wrapper/gradle-wrapper.properties", "gradle/wrapper/gradle-wrapper.properties"]:
+              try:
+                  w = open(wp, encoding="utf-8").read()
+              except FileNotFoundError:
+                  continue
+              w2 = re.sub(r"gradle-[0-9.]+-(all|bin)\.zip", "gradle-8.9-all.zip", w)
+              if w2 != w:
+                  open(wp, "w", encoding="utf-8").write(w2)
+                  print("Gradle wrapper -> 8.9 in", wp)
+          # AGP -> 8.7.3, now safe because Gradle also 8.9 and Java 21
           for bf in ["android/build.gradle", "android/settings.gradle"]:
               try:
                   c = open(bf, encoding="utf-8").read()
               except FileNotFoundError:
                   continue
               o = c
-              def bump(m):
-                  ver = m.group(2)
-                  try:
-                      parts = ver.split(".")
-                      major = int(parts[0]); minor = int(parts[1]) if len(parts)>1 else 0
-                  except Exception:
-                      return m.group(0)
-                  if major < 8 or (major==8 and minor<5):
-                      return m.group(1) + "8.7.3" + m.group(3)
-                  return m.group(0)
-              c = re.sub(r"(com\.android\.tools\.build:gradle:)([0-9.]+)(['\"])", bump, c)
+              c = re.sub(r"(com\.android\.tools\.build:gradle:)([0-9.]+)(['\"])", r"\g<1>8.7.3\g<3>", c)
+              c = re.sub(r"(id\s+['\"]com\.android\.application['\"]\s+version\s+['\"])([0-9.]+)(['\"])", r"\g<1>8.7.3\g<3>", c)
+              c = re.sub(r"(com\.android\.application\s+version\s+['\"])([0-9.]+)(['\"])", r"\g<1>8.7.3\g<3>", c)
               if c != o:
                   open(bf, "w", encoding="utf-8").write(c)
-                  print("AGP bumped to 8.7.3 in", bf)
+                  print("AGP -> 8.7.3 in", bf)
           print("DEX FIX DONE")
           PYEOF
           echo "STEP DEX OK"
