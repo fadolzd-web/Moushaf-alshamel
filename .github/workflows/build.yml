@@ -71,6 +71,93 @@ jobs:
           open(tf, "w", encoding="utf-8").write(content)
           print("VersionCode fix done")
           PYEOF
+      - name: FIX DEX + R8 + 16KB - Release only
+        run: |
+          python3 - <<'PYEOF'
+          import re, os
+          gp = "android/gradle.properties"
+          try:
+              props = open(gp, encoding="utf-8").read()
+          except FileNotFoundError:
+              props = ""
+          wanted = {
+              "android.useAndroidX": "true",
+              "android.enableJetifier": "true",
+              "android.enableR8": "true",
+              "android.enableR8.fullMode": "true",
+              "android.nonTransitiveRClass": "true",
+              "android.enableResourceOptimizations": "true",
+          }
+          for k, v in wanted.items():
+              if re.search(r"(?m)^" + re.escape(k) + r"\s*=", props):
+                  props = re.sub(r"(?m)^" + re.escape(k) + r"\s*=.*$", k + "=" + v, props)
+              else:
+                  props = props.rstrip("\n") + "\n" + k + "=" + v + "\n"
+          open(gp, "w", encoding="utf-8").write(props)
+          print("gradle.properties updated")
+          pr = "android/app/proguard-rules.pro"
+          if not os.path.exists(pr):
+              rules_lines = [
+                  "# Keep Capacitor / WebView / plugins - safe rules",
+                  "-keep class com.getcapacitor.** { *; }",
+                  "-keep class com.capacitorjs.** { *; }",
+                  "-keep class android.webkit.** { *; }",
+                  "-keepattributes *Annotation*, JavascriptInterface, Signature, InnerClasses, EnclosingMethod",
+                  "-keepclassmembers class * { @android.webkit.JavascriptInterface <methods>; }",
+                  "-keep class com.google.** { *; }",
+                  "-dontwarn android.webkit.**",
+                  "-dontwarn com.getcapacitor.**",
+                  "-dontwarn org.apache.**",
+                  "-dontnote **",
+              ]
+              open(pr, "w", encoding="utf-8").write("\n".join(rules_lines) + "\n")
+              print("proguard-rules.pro created")
+          else:
+              print("proguard-rules.pro exists, kept as-is")
+          tf = "android/app/build.gradle"
+          content = open(tf, encoding="utf-8").read()
+          orig = content
+          if "ndkVersion" not in content:
+              content = re.sub(r"(compileSdk\s*=\s*\d+|compileSdkVersion\s*=\s*\d+)", r"\1\n    ndkVersion = \"27.0.12077973\"", content, count=1)
+          if "useLegacyPackaging" not in content:
+              if "packagingOptions {" in content:
+                  content = content.replace("packagingOptions {", "packagingOptions {\n        jniLibs {\n            useLegacyPackaging = false\n        }", 1)
+              else:
+                  content = re.sub(r"(android\s*\{)", r"\1\n    packagingOptions {\n        jniLibs {\n            useLegacyPackaging = false\n        }\n    }", content, count=1)
+          if "minifyEnabled" not in content:
+              content = re.sub(r"(buildTypes\s*\{)", r"\1\n        release {\n            minifyEnabled = true\n            shrinkResources = true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'\n        }", content, count=1)
+          else:
+              content = re.sub(r"minifyEnabled\s*=\s*false", "minifyEnabled = true", content)
+              content = re.sub(r"shrinkResources\s*=\s*false", "shrinkResources = true", content)
+              if "proguard-android-optimize" not in content:
+                  content = content.replace("minifyEnabled = true", "minifyEnabled = true\n            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'", 1)
+          if content != orig:
+              open(tf, "w", encoding="utf-8").write(content)
+              print("android/app/build.gradle release R8 enabled")
+          for bf in ["android/build.gradle", "android/settings.gradle"]:
+              try:
+                  c = open(bf, encoding="utf-8").read()
+              except FileNotFoundError:
+                  continue
+              o = c
+              def bump(m):
+                  ver = m.group(2)
+                  try:
+                      parts = ver.split(".")
+                      major = int(parts[0]); minor = int(parts[1]) if len(parts)>1 else 0
+                  except Exception:
+                      return m.group(0)
+                  if major < 8 or (major==8 and minor<5):
+                      return m.group(1) + "8.7.3" + m.group(3)
+                  return m.group(0)
+              c = re.sub(r"(com\.android\.tools\.build:gradle:)([0-9.]+)(['\"])", bump, c)
+              if c != o:
+                  open(bf, "w", encoding="utf-8").write(c)
+                  print("AGP bumped to 8.7.3 in", bf)
+          print("DEX FIX DONE")
+          PYEOF
+          echo "STEP DEX OK"
+
       - name: FIX ICON STEP 1 - Padding
         run: |
           echo "Cleaning old launcher icons..."
