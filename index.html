@@ -8340,7 +8340,7 @@ ayahText?h("div",{className:"text-[13px] leading-7 text-right w-full",style:{fon
             s("div",{className:"text-sm",style:{color:g.text,opacity:0.6},children:['لا توجد نتائج لـ "',a,'"']})
           ]})
         ]})]}),h("div",{className:"animate-fadeIn p-0",style:{display:e==="fav"?"":"none"},children:[s("div",{id:"fav-v6-root"})]}) ,h("div",{className:"animate-fadeIn space-y-6",style:{display:e==="khatma"?"":"none"},children:[s("div",{id:"khatma-root-v9"})]}),h("div",{id:"hifz-root-v1",className:"animate-fadeIn space-y-6",style:{display:e==="hifz"?"":"none"}}),e==="settings"&&h("div",{className:"animate-fadeIn space-y-4 max-w-2xl",style:{fontFamily:"'Tajawal', sans-serif"},children:[h("div",{className:"rounded-2xl px-4 py-3",style:{background:"var(--g-tab-header-bg)",color:"var(--g-tab-header-text)",border:"1px solid var(--g-tab-header-bg)",boxShadow:"0 4px 12px rgba(0,0,0,0.12)"},children:[h("h2",{className:"text-xl font-bold flex items-center gap-3",style:{fontFamily:"'Amiri', serif",color:"var(--g-tab-header-text)"},children:[s(ar,{className:"w-5 h-5",style:{color:"var(--g-tab-header-text)"}})," الإعدادات والمظهر"]})]}),h("div",{className:"space-y-3",children:[
-h("div",{className:"rounded-2xl overflow-hidden border transition-all",style:{background:g.card,border:`1px solid ${g.border}20`},children:[h("button",{onClick:()=>{var _n=oA==="notif"?null:"notif"; sOA(_n); if(_n==="notif" && window.refreshNotifBtnState) window.refreshNotifBtnState();},className:"w-full flex items-center justify-between p-4 text-right hover:bg-black/[0.02] transition",children:[h("div",{className:"flex items-center gap-3",children:[s("span",{className:"w-5 h-5",style:{color:g.basmala},children:"🔔"}),h("div",{className:"text-right",children:[s("div",{className:"font-bold text-sm flex items-center gap-2",children:["الإشعارات"]}),s("div",{className:"text-[11px] opacity-60",children:"تفعيل تذكير الورد"})]})]}),s("div",{className:`w-8 h-8 rounded-full flex items-center justify-center transition-all ${oA==="notif"?"rotate-180":""}`,style:{background:oA==="notif"?g.accent:`color-mix(in srgb, ${g.text} 8%, transparent)`,color:oA==="notif"?g.accentText:g.text},children:s("span",{className:"text-xs",children:"▼"})})]}),oA==="notif"&&h("div",{id:"notif-acc-body",className:"p-5 border-t space-y-3",style:{borderColor:`${g.border}20`,background:`${g.bg}`},children:[h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"الإشعارات"}),s("div",{id:"notif-permission-hint",className:"text-[11px] opacity-60",children:"تفعيل تذكير الورد"})]}),s("button",{id:"notif-permission-btn",onClick:()=>{if(window.askNotificationPermission)window.askNotificationPermission();},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"🔔 تفعيل الإشعارات"})]})]})]}),
+h("div",{className:"rounded-2xl overflow-hidden border transition-all",style:{background:g.card,border:`1px solid ${g.border}20`},children:[h("button",{onClick:()=>{var _n=oA==="hints"?null:"hints"; sOA(_n); if(_n==="hints" && window.refreshNotifBtnState) window.refreshNotifBtnState();},className:"w-full flex items-center justify-between p-4 text-right hover:bg-black/[0.02] transition",children:[h("div",{className:"flex items-center gap-3",children:[s("span",{className:"w-5 h-5",style:{color:g.basmala},children:"💡"}),h("div",{className:"text-right",children:[s("div",{className:"font-bold text-sm flex items-center gap-2",children:["الإشعارات والتعليمات"]}),s("div",{className:"text-[11px] opacity-60",children:"تفعيل الإشعارات وإدارة التلميحات"})]})]}),s("div",{className:`w-8 h-8 rounded-full flex items-center justify-center transition-all ${oA==="hints"?"rotate-180":""}`,style:{background:oA==="hints"?g.accent:`color-mix(in srgb, ${g.text} 8%, transparent)`,color:oA==="hints"?g.accentText:g.text},children:s("span",{className:"text-xs",children:"▼"})})]}),oA==="hints"&&h("div",{id:"hints-acc-body",className:"p-5 border-t space-y-3",style:{borderColor:`${g.border}20`,background:`${g.bg}`},children:[h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"الإشعارات"}),s("div",{id:"notif-permission-hint",className:"text-[11px] opacity-60",children:"تفعيل تذكير الورد"})]}),s("button",{id:"notif-permission-btn",onClick:()=>{if(window.askNotificationPermission)window.askNotificationPermission();},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"🔔 تفعيل الإشعارات"})]}),h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح التنقل بين الأوضاع"}),s("div",{className:"text-[11px] opacity-60",children:"إصبعين للتبديل بين المتصل والكتاب"})]}),s("button",{onClick:()=>{if(window.HintsSystem)window.HintsSystem.open('modes');},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح التنقل داخل الكتاب"}),s("div",{className:"text-[11px] opacity-60",children:"سحب بإصبع للتنقل بين الصفحات"})]}),s("button",{onClick:()=>{if(window.HintsSystem)window.HintsSystem.open('book');},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),,h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح نافذة الآية"}),s("div",{className:"text-[11px] opacity-60",children:"أزرار الآية والورد"})]}),s("button",{onClick:()=>{{if(window.AyahHints)window.AyahHints.open();}},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح المفضلة"}),s("div",{className:"text-[11px] opacity-60",children:"أقسام المفضلة"})]}),s("button",{onClick:()=>{{if(window.FavHints)window.FavHints.open();}},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),h("div",{className:"flex items-center justify-between p-3 rounded-xl",style:{background:`${g.card}`},children:[h("div",{children:[s("div",{className:"text-sm font-medium",children:"تلميح البحث"}),s("div",{className:"text-[11px] opacity-60",children:"أنواع البحث"})]}),s("button",{onClick:()=>{{if(window.SearchHints)window.SearchHints.open();}},className:"px-4 py-2 rounded-full text-xs font-bold bg-[var(--g-btn-bg)] text-[var(--g-btn-text)]",children:"عرض"})]}),h("div",{className:"grid grid-cols-2 gap-2",children:[s("button",{onClick:()=>{try{localStorage.removeItem('mushaf-hints-never-show-v8');localStorage.removeItem('mushaf-hint-nav-seen-v8');localStorage.removeItem('mushaf-hint-book-seen-v8');localStorage.removeItem('mushaf-ayah-hints-never-v1');localStorage.removeItem('mushaf-ayah-hints-seen-v1');localStorage.removeItem('mushaf-fav-hints-never-v1');localStorage.removeItem('mushaf-fav-hints-seen-v1');localStorage.removeItem('mushaf-search-hints-never-v1');localStorage.removeItem('mushaf-search-hints-seen-v1');}catch(e){}},className:"py-3 rounded-xl text-xs font-bold border  hover:bg-[color-mix(in_srgb,var(--g-border)_10%,transparent)]",style:{borderColor:`${g.border}30`},children:"↺ إعادة تفعيل"}),s("button",{onClick:()=>{try{localStorage.setItem('mushaf-hints-never-show-v8','1');localStorage.setItem('mushaf-ayah-hints-never-v1','1');localStorage.setItem('mushaf-fav-hints-never-v1','1');localStorage.setItem('mushaf-search-hints-never-v1','1');}catch(e){}},className:"py-3 rounded-xl text-xs font-bold border ",style:{borderColor:`${g.border}20`},children:"إيقاف البداية"})]})]})]}),
 h("div",{className:"rounded-2xl overflow-hidden border transition-all",style:{background:g.card,border:`1px solid ${g.border}20`,borderColor:oA==="bg"?g.border:`${g.border}20`},children:[h("button",{onClick:()=>sOA(oA==="bg"?null:"bg"),className:"w-full flex items-center justify-between p-4 text-right hover:bg-black/[0.02] transition",children:[h("div",{className:"flex items-center gap-3",children:[s(_n,{className:"w-5 h-5",style:{color:g.basmala}}),h("div",{className:"text-right",children:[s("div",{className:"font-bold text-sm",children:"الخلفية والمظهر"}),s("div",{className:"text-[11px] opacity-60",children:V==="ivory"?"مخطوطة فاتحة":V==="dark"?"ليلي داكن":V==="emerald"?"أخضر ملكي":V==="ottoman"?"أزرق ملكي":V==="gold"?"ذهبي ملكي":V==="brown"?"بني ملكي":V==="midnight"?"ليلي ملكي":"بيج دافئ"})]})]}),s("div",{className:`w-8 h-8 rounded-full flex items-center justify-center transition-all ${oA==="bg"?"rotate-180":""}`,style:{background:oA==="bg"?g.accent:`color-mix(in srgb, ${g.text} 8%, transparent)`,color:oA==="bg"?g.accentText:g.text},children:s("span",{className:"text-xs",children:"▼"})})]}),oA==="bg"&&h("div",{className:"p-5 border-t animate-fadeIn",style:{borderColor:`${g.border}20`,background:`${g.bg}`},children:[s("div",{className:"flex flex-col gap-3 w-full",children:[{id:"ivory",label:"مخطوطة فاتحة",bg:"#FFFBEB",desc:"قراءة نهارية"},{id:"dark",label:"ليلي داكن",bg:"#0A1F1A",desc:"راحة للعين"},{id:"emerald",label:"أخضر ملكي",bg:"#0F3D2E",desc:"فاخر"},{id:"ottoman",label:"أزرق ملكي",bg:"#1A2F4A",desc:"ملكي"},{id:"gold",label:"ذهبي ملكي",bg:"#F9E79F",desc:"دافئ"},{id:"brown",label:"بني ملكي",bg:"#2D1B14",desc:"خشبي"},{id:"midnight",label:"ليلي ملكي",bg:"#0A0E1A",desc:"ملكي داكن"},{id:"sepia",label:"بيج دافئ",bg:"#F5E6D3",desc:"ورقي"}
 ]
 .map((i)=>h("div",{className:"flex flex-col w-full",children:[
@@ -16574,6 +16574,782 @@ window.goToPageHighlight=goToPageHighlight;
 </script>
 
 <script>window.__searchLimit=100;</script>
+
+<style id="hints-v8-style">
+#hints-overlay{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity 0.3s ease;}
+#hints-overlay.active{opacity:1;pointer-events:auto;}
+#hints-overlay .hints-backdrop{position:absolute;inset:0;background:rgba(10,15,20,0.75);backdrop-filter:blur(12px);}
+#hints-overlay .hints-card{position:relative;background:var(--g-card);border:1.5px solid var(--g-border,var(--g-border));border-radius:28px;max-width:380px;width:100%;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.4);transform:translateY(12px);transition:transform 0.3s ease;}
+#hints-overlay.active .hints-card{transform:translateY(0);}
+.hints-header{background:var(--g-btn-bg);padding:24px 24px 22px;text-align:center;border-bottom:1px solid var(--g-border);}
+.hints-header h3{font-family:'Amiri',serif;font-size:20px;color:var(--g-btn-text);margin:0;}
+.hints-header p{font-size:11px;color:var(--g-btn-text);opacity:0.8;margin-top:4px;}
+.hints-body{padding:20px;}
+.hints-gesture{display:flex;gap:14px;padding:12px;border-radius:14px;background:var(--g-border)0D;border:1px solid rgba(212,175,55,0.15);margin-bottom:10px;}
+.hints-gesture .ic{width:44px;height:44px;border-radius:12px;background:var(--g-btn-bg);display:flex;align-items:center;justify-content:center;color:var(--g-btn-text);font-size:20px;flex-shrink:0;}
+.hints-gesture .tx{flex:1;text-align:right;}
+.hints-gesture .tx .t{font-weight:700;font-size:12px;color:var(--g-basmala,#0F3D2E);}
+.hints-gesture .tx .d{font-size:10px;color:var(--g-text);opacity:0.7;margin-top:2px;line-height:1.4;}
+.hints-footer{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px;}
+.hints-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--g-card);border:1px solid var(--g-border,var(--g-border));cursor:pointer;}
+.hints-check input{width:16px;height:16px;accent-color:var(--g-basmala,#0F3D2E);}
+.hints-check span{font-size:11px;color:var(--g-text);}
+.hints-btn{width:100%;padding:12px;border-radius:12px;border:none;background:var(--g-btn-bg);color:var(--g-btn-text);font-weight:800;font-family:'Amiri',serif;font-size:15px;cursor:pointer;}
+.hints-tabs{display:flex;gap:8px;padding:16px 20px 0;margin-bottom:14px;}
+.hints-tab{flex:1;padding:11px 8px;border-radius:12px;border:1px solid var(--g-border);background:color-mix(in srgb, var(--g-text) 8%, transparent);font-size:12px;font-weight:700;cursor:pointer;text-align:center;}
+.hints-tab{color:var(--g-text);}.hints-tab.active{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg,var(--g-basmala));}
+</style>
+
+<div id="hints-overlay" aria-hidden="true">
+  <div class="hints-backdrop"></div>
+  <div class="hints-card">
+    <div class="hints-header">
+      <h3 id="hints-title">كيف تتنقل في المصحف؟</h3>
+      <p id="hints-subtitle">إيماءات جديدة بإصبعين</p>
+    </div>
+    <div class="hints-tabs">
+      <button class="hints-tab active" id="tab-modes" onclick="window.HintsSystem.switchTab('modes')">بين الأوضاع</button>
+      <button class="hints-tab" id="tab-book" onclick="window.HintsSystem.switchTab('book')">داخل الكتاب</button>
+    </div>
+    <div class="hints-body" id="hints-body-modes">
+      <div class="hints-gesture">
+        <div class="ic">↕</div>
+        <div class="tx"><div class="t">بإصبعين عمودي</div><div class="d">في الوضع الأفقي - اسحب بإصبعين فوق/تحت للانتقال للمتصل</div></div>
+      </div>
+      <div class="hints-gesture">
+        <div class="ic">↔</div>
+        <div class="tx"><div class="t">بإصبعين أفقي</div><div class="d">في المتصل - اسحب بإصبعين يمين/يسار للعودة للكتاب</div></div>
+      </div>
+    </div>
+    <div class="hints-body" id="hints-body-book" style="display:none">
+      <div class="hints-gesture">
+        <div class="ic">👉</div>
+        <div class="tx"><div class="t">الصفحة التالية</div><div class="d">اسحب من اليسار إلى اليمين</div></div>
+      </div>
+      <div class="hints-gesture">
+        <div class="ic">👈</div>
+        <div class="tx"><div class="t">الصفحة السابقة</div><div class="d">اسحب من اليمين إلى اليسار</div></div>
+      </div>
+    </div>
+    <div class="hints-footer">
+      <label class="hints-check" for="hints-never-show">
+        <input type="checkbox" id="hints-never-show">
+        <span>عدم إظهار هذا التلميح مرة أخرى</span>
+      </label>
+      <button class="hints-btn" id="hints-ok-btn">فهمت ✓</button>
+    </div>
+  </div>
+</div>
+
+<script id="hints-v8-core">
+(function(){
+  const KEY_NEVER='mushaf-hints-never-show-v8';
+  const KEY_SEEN='mushaf-hint-nav-seen-v8';
+  const KEY_BOOK='mushaf-hint-book-seen-v8';
+  function getEl(id){return document.getElementById(id);}
+  function shouldShow(){
+    try{
+      if(localStorage.getItem(KEY_NEVER)==='1') return false;
+      if(localStorage.getItem(KEY_SEEN)==='1' && localStorage.getItem(KEY_BOOK)==='1') return false;
+      return true;
+    }catch(e){return true;}
+  }
+  function openHint(which){
+    const ov=getEl('hints-overlay');
+    if(ov){ov.classList.add('active'); ov.setAttribute('aria-hidden','false');}
+    if(which){switchTab(which);}
+  }
+  function closeHint(save){
+    const ov=getEl('hints-overlay');
+    const cb=getEl('hints-never-show');
+    if(ov){ov.classList.remove('active'); ov.setAttribute('aria-hidden','true');}
+    if(save){
+      try{
+        localStorage.setItem(KEY_SEEN,'1');
+        localStorage.setItem(KEY_BOOK,'1');
+        if(cb && cb.checked){localStorage.setItem(KEY_NEVER,'1');}
+      }catch(e){}
+    }
+  }
+  function switchTab(which){
+    const bodyModes=getEl('hints-body-modes');
+    const bodyBook=getEl('hints-body-book');
+    const tabModes=getEl('tab-modes');
+    const tabBook=getEl('tab-book');
+    const title=getEl('hints-title');
+    const sub=getEl('hints-subtitle');
+    if(which==='book'){
+      if(bodyModes)bodyModes.style.display='none';
+      if(bodyBook)bodyBook.style.display='block';
+      if(tabModes)tabModes.classList.remove('active');
+      if(tabBook)tabBook.classList.add('active');
+      if(title)title.textContent='التنقل داخل الكتاب';
+      if(sub)sub.textContent='سحب بإصبع واحد';
+    }else{
+      if(bodyModes)bodyModes.style.display='block';
+      if(bodyBook)bodyBook.style.display='none';
+      if(tabModes)tabModes.classList.add('active');
+      if(tabBook)tabBook.classList.remove('active');
+      if(title)title.textContent='كيف تتنقل في المصحف؟';
+      if(sub)sub.textContent='إيماءات بإصبعين';
+    }
+  }
+  window.HintsSystem={open:openHint,close:closeHint,shouldShowOnStart:shouldShow,switchTab:switchTab,resetAll:function(){try{localStorage.removeItem(KEY_NEVER);localStorage.removeItem(KEY_SEEN);localStorage.removeItem(KEY_BOOK);}catch(e){}}};
+  function bindOnce(){
+    const ok=getEl('hints-ok-btn');
+    const backdrop=document.querySelector('#hints-overlay .hints-backdrop');
+    if(ok){ok.addEventListener('click', function(){closeHint(true);});}
+    if(backdrop){backdrop.addEventListener('click', function(){closeHint(false);});}
+  }
+  function init(){
+    bindOnce();
+    if(shouldShow()){openHint('modes');}
+  }
+  if(document.readyState==='loading'){
+    document.addEventListener('DOMContentLoaded', init, {once:true});
+  }else{init();}
+})();
+</script>
+
+<style id="ayah-hints-v1-style">
+#ayah-hints-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2147483655;display:none;align-items:flex-end;justify-content:center}
+#ayah-hints-overlay.active{display:flex}
+.ayah-hints-card{background:var(--g-card);border-radius:28px 28px 0 0;max-width:420px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.ayah-hints-header{background:var(--g-btn-bg);padding:20px 20px 16px;text-align:center;border-bottom:1px solid var(--g-border)}
+.ayah-hints-header h3{font-family:'Amiri',serif;font-size:20px;color:var(--g-btn-text);margin:0}
+.ayah-hints-header p{font-size:11px;color:var(--g-btn-text);opacity:0.8;margin-top:4px}
+.ayah-hints-tabs{display:flex;gap:8px;padding:14px 20px 0}
+.ayah-hints-tab{flex:1;padding:10px 6px;border-radius:12px;border:1px solid var(--g-border);background:color-mix(in srgb, var(--g-text) 8%, transparent);font-size:11px;font-weight:700;cursor:pointer;text-align:center;color:var(--g-text)}
+.ayah-hints-tab.active{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg)}
+.ayah-hints-body{padding:14px 20px 6px}
+.ayah-hints-illus{background:var(--g-bg);border:1px solid var(--g-border);border-radius:16px;padding:12px;margin-bottom:12px}
+.ayah-hints-illus-label{font-size:10px;opacity:0.6;text-align:center;margin-bottom:8px}
+.ayah-hints-nav-mock{display:flex;gap:4px;background:#1A1A1A;border-radius:12px;padding:6px;direction:rtl}
+.ayah-hints-nav-item{flex:1;padding:7px 2px;border-radius:9px;font-size:9px;font-weight:700;text-align:center;color:#fff;opacity:0.65}
+.ayah-hints-nav-item.active{background:#D4AF37;color:#0F3D2E;opacity:1}
+.ayah-hints-arrow{color:#D4AF37;font-size:20px;text-align:center;line-height:1;margin:6px 0 2px}
+.ayah-hints-arrow-label{font-size:10px;font-weight:800;color:#D4AF37;text-align:center;margin-bottom:2px}
+.ayah-hints-pill-mock{background:#1A1A1A;border-radius:999px;padding:8px;display:flex;gap:5px;justify-content:center;flex-wrap:wrap;direction:rtl}
+.ayah-hints-pill-item{background:rgba(255,255,255,0.14);color:#fff;padding:6px 9px;border-radius:999px;font-size:10px;font-weight:700}
+.ayah-hints-pill-item.active{background:#D4AF37;color:#0F3D2E}
+.ayah-hints-row{display:flex;gap:10px;padding:10px;border-radius:14px;background:var(--g-border)0D;border:1px solid rgba(212,175,55,0.15);margin-bottom:8px}
+.ayah-hints-row .ic{width:44px;height:44px;border-radius:12px;background:var(--g-btn-bg);display:flex;align-items:center;justify-content:center;color:var(--g-btn-text);font-size:20px;flex-shrink:0}
+.ayah-hints-row .tx{flex:1;text-align:right}
+.ayah-hints-row .tx .t{font-weight:800;font-size:12px;color:var(--g-basmala,#0F3D2E)}
+.ayah-hints-row .tx .d{font-size:10px;color:var(--g-text);opacity:0.75;margin-top:2px;line-height:1.6}
+.ayah-hints-dots{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
+.ayah-hints-dot{width:8px;height:8px;border-radius:50%;background:#E5E7EB}
+.ayah-hints-dot.active{background:#0F3D2E;width:22px;border-radius:999px}
+.ayah-hints-navbtns{display:flex;gap:8px;padding:0 20px 10px}
+.ayah-hints-navbtns button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--g-border);background:var(--g-card);color:var(--g-text);font-size:12px;font-weight:700;cursor:pointer}
+.ayah-hints-navbtns button.primary{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg)}
+.ayah-hints-footer{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.ayah-hints-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--g-card);border:1px solid var(--g-border);cursor:pointer}
+.ayah-hints-check input{width:16px;height:16px;accent-color:var(--g-basmala,#0F3D2E)}
+.ayah-hints-check span{font-size:11px;color:var(--g-text)}
+.ayah-hints-btn{width:100%;padding:12px;border-radius:12px;border:none;background:var(--g-btn-bg);color:var(--g-btn-text);font-weight:800;font-family:'Amiri',serif;font-size:15px;cursor:pointer}
+</style>
+
+<div id="ayah-hints-overlay" aria-hidden="true">
+  <div class="ayah-hints-backdrop" style="position:absolute;inset:0"></div>
+  <div class="ayah-hints-card" style="position:relative">
+    <div class="ayah-hints-header">
+      <h3 id="ayah-hints-title">خيارات الآية</h3>
+      <p id="ayah-hints-subtitle">اضغط على رقم الآية لعرضها</p>
+    </div>
+    <div class="ayah-hints-tabs">
+      <button class="ayah-hints-tab active" id="ayah-hints-tab-0">الورد</button>
+      <button class="ayah-hints-tab" id="ayah-hints-tab-1">المفضلة</button>
+      <button class="ayah-hints-tab" id="ayah-hints-tab-2">التلاوة</button>
+    </div>
+    <div class="ayah-hints-body" id="ayah-hints-page-0">
+      <div class="ayah-hints-illus">
+        <div class="ayah-hints-illus-label">التذييل السفلي للتطبيق</div>
+        <div class="ayah-hints-arrow">▲</div>
+        <div class="ayah-hints-arrow-label">اتبع السهم إلى الختمة</div>
+        <div class="ayah-hints-nav-mock">
+          <div class="ayah-hints-nav-item">المصحف</div>
+          <div class="ayah-hints-nav-item">الفهرس</div>
+          <div class="ayah-hints-nav-item">المفضلة</div>
+          <div class="ayah-hints-nav-item">البحث</div>
+          <div class="ayah-hints-nav-item active">الختمة</div>
+          <div class="ayah-hints-nav-item">الحفظ</div>
+          <div class="ayah-hints-nav-item">الإعدادات</div>
+        </div>
+      </div>
+      <div class="ayah-hints-row"><div class="ic">📚</div><div class="tx"><div class="t">إضافة إلى الورد</div><div class="d">عند الضغط على 📚، اختر الورد من نافذة «اختر الورد». تُحفظ الآية داخل وردك.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">أين تجد وردك؟</div><div class="d">اذهب إلى التذييل السفلي، ثم تبويب «الختمة». هناك تجد وردك كاملاً، وتتابع قراءتك منه، وتجد موضعك المحفوظ.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">🔗</div><div class="tx"><div class="t">مشاركة</div><div class="d">إرسال نص الآية مع السورة ورقم الآية والصفحة.</div></div></div>
+    </div>
+    <div class="ayah-hints-body" id="ayah-hints-page-1" style="display:none">
+      <div class="ayah-hints-illus">
+        <div class="ayah-hints-illus-label">التذييل السفلي للتطبيق</div>
+        <div class="ayah-hints-arrow">▲</div>
+        <div class="ayah-hints-arrow-label">اتبع السهم إلى المفضلة</div>
+        <div class="ayah-hints-nav-mock">
+          <div class="ayah-hints-nav-item">المصحف</div>
+          <div class="ayah-hints-nav-item">الفهرس</div>
+          <div class="ayah-hints-nav-item active">المفضلة</div>
+          <div class="ayah-hints-nav-item">البحث</div>
+          <div class="ayah-hints-nav-item">الختمة</div>
+          <div class="ayah-hints-nav-item">الحفظ</div>
+          <div class="ayah-hints-nav-item">الإعدادات</div>
+        </div>
+      </div>
+      <div class="ayah-hints-row"><div class="ic">⭐</div><div class="tx"><div class="t">المفضلة</div><div class="d">عند الضغط على ⭐، تُحفظ الآية في المفضلة. الضغط مرة أخرى يحذفها.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">أين تجد مفضلتك؟</div><div class="d">اذهب إلى التذييل السفلي، ثم تبويب «المفضلة». هناك تجد كل الآيات التي حفظتها، مع السورة والصفحة. اضغط على أي آية للذهاب إليها.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">💬</div><div class="tx"><div class="t">تدبّر الآية</div><div class="d">كتابة تأمّلك الخاص وحفظه مع الآية والسورة والصفحة.</div></div></div>
+    </div>
+    <div class="ayah-hints-body" id="ayah-hints-page-2" style="display:none">
+      <div class="ayah-hints-illus">
+        <div class="ayah-hints-illus-label">شريط التلاوة في الأسفل - اضغط عليه ليتوسّع</div>
+        <div class="ayah-hints-arrow">▲ ▲ ▲ ▲</div>
+        <div class="ayah-hints-arrow-label">اتبع الأسهم: قارئ - سرعة - صفحة - سورة</div>
+        <div class="ayah-hints-pill-mock">
+          <div class="ayah-hints-pill-item">▶</div>
+          <div class="ayah-hints-pill-item active">🎧 قارئ</div>
+          <div class="ayah-hints-pill-item active">− 1x +</div>
+          <div class="ayah-hints-pill-item active">📄 صفحة</div>
+          <div class="ayah-hints-pill-item active">📖 سورة</div>
+          <div class="ayah-hints-pill-item">🔁 آية</div>
+          <div class="ayah-hints-pill-item">🔂 سورة</div>
+        </div>
+      </div>
+      <div class="ayah-hints-row"><div class="ic">🔊</div><div class="tx"><div class="t">تلاوة الآية</div><div class="d">عند الضغط على 🔊، تُتلى الآية بالقارئ المختار.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">🎧</div><div class="tx"><div class="t">اختيار القارئ</div><div class="d">اضغط على شريط التلاوة في الأسفل ليتوسّع، ثم اضغط «🎧 قارئ» لاختيار القارئ: الحصري، الحصري معلّم، وغيرهما.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">⏩</div><div class="tx"><div class="t">السرعة والتلاوة الكاملة</div><div class="d">اضغط «− / +» لتسريع الصوت أو إبطائه. اضغط «📄 صفحة» لتلاوة الصفحة كاملة. اضغط «📖 سورة» لتلاوة السورة كاملة. «🔁 آية» لإعادة الآية، و«🔂 سورة» لإعادة السورة.</div></div></div>
+      <div class="ayah-hints-row"><div class="ic">📖</div><div class="tx"><div class="t">التفسير</div><div class="d">عرض تفسير الآية كاملاً.</div></div></div>
+    </div>
+    <div class="ayah-hints-dots"><div class="ayah-hints-dot active" id="ayah-hints-dot-0"></div><div class="ayah-hints-dot" id="ayah-hints-dot-1"></div><div class="ayah-hints-dot" id="ayah-hints-dot-2"></div></div>
+    <div class="ayah-hints-navbtns">
+      <button id="ayah-hints-prev-btn">السابق</button>
+      <button id="ayah-hints-next-btn" class="primary">التالي</button>
+    </div>
+    <div class="ayah-hints-footer">
+      <label class="ayah-hints-check" for="ayah-hints-never-show"><input type="checkbox" id="ayah-hints-never-show"><span>عدم إظهار هذا التلميح مرة أخرى</span></label>
+      <button class="ayah-hints-btn" id="ayah-hints-ok-btn">فهمت ✓</button>
+    </div>
+  </div>
+</div>
+
+<script id="ayah-hints-v1-core">
+(function(){
+  var KEY_NEVER='mushaf-ayah-hints-never-v1';
+  var KEY_SEEN='mushaf-ayah-hints-seen-v1';
+  var _cur=0;
+  var _total=3;
+  function getEl(id){return document.getElementById(id);}
+  function shouldShow(){ try{ if(localStorage.getItem(KEY_NEVER)==='1') return false; if(localStorage.getItem(KEY_SEEN)==='1') return false; return true; }catch(e){ return true; } }
+  function showPage(n){
+    _cur=n;
+    for(var i=0;i<_total;i++){
+      var pg=getEl('ayah-hints-page-'+i);
+      var tb=getEl('ayah-hints-tab-'+i);
+      var dt=getEl('ayah-hints-dot-'+i);
+      if(pg) pg.style.display=(i===n?'block':'none');
+      if(tb) tb.classList.toggle('active', i===n);
+      if(dt) dt.classList.toggle('active', i===n);
+    }
+    var title=getEl('ayah-hints-title');
+    var sub=getEl('ayah-hints-subtitle');
+    var next=getEl('ayah-hints-next-btn');
+    var prev=getEl('ayah-hints-prev-btn');
+    if(title) title.textContent=(n===0?'أين تجد وردك؟':n===1?'أين تجد مفضلتك؟':'كيف تتحكم بالتلاوة؟');
+    if(sub) sub.textContent=(n===0?'الورد - اتبع السهم إلى الختمة':n===1?'المفضلة - اتبع السهم إلى المفضلة':'التلاوة - اختيار القارئ والسرعة والصفحة والسورة');
+    if(next) next.textContent=(n===_total-1?'إنهاء':'التالي');
+    if(prev) prev.style.visibility=(n===0?'hidden':'visible');
+  }
+  function openHint(){
+    var ov=getEl('ayah-hints-overlay');
+    if(ov){ ov.classList.add('active'); ov.setAttribute('aria-hidden','false'); }
+    showPage(0);
+  }
+  function closeHint(save){
+    var ov=getEl('ayah-hints-overlay');
+    if(ov){ ov.classList.remove('active'); ov.setAttribute('aria-hidden','true'); }
+    try{
+      if(save){
+        localStorage.setItem(KEY_SEEN,'1');
+        var cb=getEl('ayah-hints-never-show');
+        if(cb && cb.checked) localStorage.setItem(KEY_NEVER,'1');
+      }
+    }catch(e){}
+    var ctx=window.__ayahHintsPendingCtx || null;
+    window.__ayahHintsPendingCtx=null;
+    if(save && ctx && window.__ayahHintsOrigOpen){
+      try{ window.__ayahHintsOrigOpen(ctx); }catch(e){}
+    }
+  }
+  function bindOnce(){
+    var ok=getEl('ayah-hints-ok-btn');
+    var next=getEl('ayah-hints-next-btn');
+    var prev=getEl('ayah-hints-prev-btn');
+    var backdrop=document.querySelector('#ayah-hints-overlay .ayah-hints-backdrop');
+    if(ok && !ok._ayahHintsBound){ ok._ayahHintsBound=true; ok.addEventListener('click', function(){ closeHint(true); }); }
+    if(next && !next._ayahHintsBound){ next._ayahHintsBound=true; next.addEventListener('click', function(){ if(_cur<_total-1){ showPage(_cur+1); }else{ closeHint(true); } }); }
+    if(prev && !prev._ayahHintsBound){ prev._ayahHintsBound=true; prev.addEventListener('click', function(){ if(_cur>0) showPage(_cur-1); }); }
+    if(backdrop && !backdrop._ayahHintsBound){ backdrop._ayahHintsBound=true; backdrop.addEventListener('click', function(){ closeHint(false); }); }
+    for(var i=0;i<_total;i++){
+      (function(idx){
+        var tb=getEl('ayah-hints-tab-'+idx);
+        if(tb && !tb._ayahHintsBound){ tb._ayahHintsBound=true; tb.addEventListener('click', function(){ showPage(idx); }); }
+      })(i);
+    }
+  }
+  function wrapOpen(){
+    if(!window.openAyahPopup || window.openAyahPopup._ayahHintsWrapped) return;
+    var orig=window.openAyahPopup;
+    window.__ayahHintsOrigOpen=orig;
+    window.openAyahPopup=function(ctx){
+      if(!shouldShow()){ return orig(ctx); }
+      window.__ayahHintsPendingCtx=ctx;
+      window.__cur=ctx;
+      openHint();
+    };
+    window.openAyahPopup._ayahHintsWrapped=true;
+  }
+  function init(){
+    bindOnce();
+    wrapOpen();
+    if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', function(){ bindOnce(); wrapOpen(); }, {once:true}); }
+  }
+  window.AyahHints={open:openHint,close:closeHint,shouldShow:shouldShow,resetAll:function(){ try{ localStorage.removeItem(KEY_NEVER); localStorage.removeItem(KEY_SEEN); }catch(e){} }};
+  init();
+})();
+</script>
+
+
+<style id="fav-hints-v1-style">
+#fav-hints-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2147483656;display:none;align-items:flex-end;justify-content:center}
+#fav-hints-overlay.active{display:flex}
+.fav-hints-card{background:var(--g-card);border-radius:28px 28px 0 0;max-width:420px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.fav-hints-header{background:var(--g-btn-bg);padding:20px 20px 16px;text-align:center;border-bottom:1px solid var(--g-border)}
+.fav-hints-header h3{font-family:'Amiri',serif;font-size:20px;color:var(--g-btn-text);margin:0}
+.fav-hints-header p{font-size:11px;color:var(--g-btn-text);opacity:0.8;margin-top:4px}
+.fav-hints-tabs{display:flex;gap:6px;padding:14px 20px 0}
+.fav-hints-tab{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--g-border);background:color-mix(in srgb, var(--g-text) 8%, transparent);font-size:10px;font-weight:700;cursor:pointer;text-align:center;color:var(--g-text)}
+.fav-hints-tab.active{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg)}
+.fav-hints-body{padding:14px 20px 6px}
+.fav-hints-illus{background:var(--g-bg);border:1px solid var(--g-border);border-radius:16px;padding:12px;margin-bottom:12px}
+.fav-hints-illus-label{font-size:10px;opacity:0.6;text-align:center;margin-bottom:8px}
+.fav-hints-arrow{color:#D4AF37;font-size:20px;text-align:center;line-height:1;margin:6px 0 2px}
+.fav-hints-arrow-label{font-size:10px;font-weight:800;color:#D4AF37;text-align:center;margin-bottom:2px}
+.fav-hints-page-mock{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:10px;position:relative;text-align:center;direction:rtl}
+.fav-hints-bookmark{position:absolute;top:-2px;left:12px;width:28px;height:38px;background:#0F3D2E;border-radius:0 0 10px 10px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}
+.fav-hints-ref-grid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:8px}
+.fav-hints-ref-item{width:100%;height:28px;border-radius:0 0 8px 8px;background:#0F3D2E;display:flex;align-items:center;justify-content:center;color:#fff;font-size:8px}
+.fav-hints-ref-item.empty{background:transparent;border:1.5px dashed #D1D5DB;color:#9CA3AF}
+.fav-hints-surah-card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:10px;display:flex;justify-content:space-between;align-items:center;direction:rtl;margin-bottom:6px}
+.fav-hints-surah-name{font-family:'Amiri',serif;font-weight:700;font-size:13px;color:#0F3D2E}
+.fav-hints-surah-meta{font-size:10px;color:#6B7280}
+.fav-hints-surah-btns{display:flex;gap:6px}
+.fav-hints-surah-btn{width:32px;height:32px;border-radius:999px;background:#FEF3C7;display:flex;align-items:center;justify-content:center;font-size:14px}
+.fav-hints-surah-btn.active{background:#D4AF37;color:#0F3D2E}
+.fav-hints-surah-btn.del{background:#FEE2E2}
+.fav-hints-row{display:flex;gap:10px;padding:10px;border-radius:14px;background:var(--g-border)0D;border:1px solid rgba(212,175,55,0.15);margin-bottom:8px}
+.fav-hints-row .ic{width:44px;height:44px;border-radius:12px;background:var(--g-btn-bg);display:flex;align-items:center;justify-content:center;color:var(--g-btn-text);font-size:20px;flex-shrink:0}
+.fav-hints-row .tx{flex:1;text-align:right}
+.fav-hints-row .tx .t{font-weight:800;font-size:12px;color:var(--g-basmala,#0F3D2E)}
+.fav-hints-row .tx .d{font-size:10px;color:var(--g-text);opacity:0.75;margin-top:2px;line-height:1.6}
+.fav-hints-dots{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
+.fav-hints-dot{width:8px;height:8px;border-radius:50%;background:#E5E7EB}
+.fav-hints-dot.active{background:#0F3D2E;width:22px;border-radius:999px}
+.fav-hints-navbtns{display:flex;gap:8px;padding:0 20px 10px}
+.fav-hints-navbtns button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--g-border);background:var(--g-card);color:var(--g-text);font-size:12px;font-weight:700;cursor:pointer}
+.fav-hints-navbtns button.primary{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg)}
+.fav-hints-footer{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.fav-hints-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--g-card);border:1px solid var(--g-border);cursor:pointer}
+.fav-hints-check input{width:16px;height:16px;accent-color:var(--g-basmala,#0F3D2E)}
+.fav-hints-check span{font-size:11px;color:var(--g-text)}
+.fav-hints-btn{width:100%;padding:12px;border-radius:12px;border:none;background:var(--g-btn-bg);color:var(--g-btn-text);font-weight:800;font-family:'Amiri',serif;font-size:15px;cursor:pointer}
+</style>
+
+<div id="fav-hints-overlay" aria-hidden="true">
+  <div class="fav-hints-backdrop" style="position:absolute;inset:0"></div>
+  <div class="fav-hints-card" style="position:relative">
+    <div class="fav-hints-header">
+      <h3 id="fav-hints-title">المفضلة</h3>
+      <p id="fav-hints-subtitle">المرجعية - كيف تعمل صفحة وتزيلها</p>
+    </div>
+    <div class="fav-hints-tabs">
+      <button class="fav-hints-tab active" id="fav-hints-tab-0">المرجعية</button>
+      <button class="fav-hints-tab" id="fav-hints-tab-1">سورة مفضلة</button>
+      <button class="fav-hints-tab" id="fav-hints-tab-2">سورة في الورد</button>
+      <button class="fav-hints-tab" id="fav-hints-tab-3">التدبّر</button>
+    </div>
+    <div class="fav-hints-body" id="fav-hints-page-0">
+      <div class="fav-hints-illus">
+        <div class="fav-hints-illus-label">صفحة المصحف - شريط العلامة في الأعلى</div>
+        <div class="fav-hints-arrow">▲</div>
+        <div class="fav-hints-arrow-label">اتبع السهم إلى شريط العلامة</div>
+        <div class="fav-hints-page-mock"><div class="fav-hints-bookmark">✦</div><div style="font-family:Amiri,serif;font-size:16px;color:#0F3D2E;padding:10px 0">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div><div style="font-size:10px;color:#6B7280">صفحة 1 - سورة الفاتحة</div></div>
+        <div class="fav-hints-arrow">▼</div>
+        <div class="fav-hints-arrow-label">في المفضلة - قسم المرجعية</div>
+        <div class="fav-hints-ref-grid"><div class="fav-hints-ref-item">1</div><div class="fav-hints-ref-item">2</div><div class="fav-hints-ref-item">3</div><div class="fav-hints-ref-item">4</div><div class="fav-hints-ref-item">5</div><div class="fav-hints-ref-item">6</div><div class="fav-hints-ref-item">7</div><div class="fav-hints-ref-item">8</div><div class="fav-hints-ref-item">9</div><div class="fav-hints-ref-item">10</div></div>
+        <div style="font-size:10px;color:#6B7280;text-align:center;margin-top:6px">اضغط للذهاب • اضغط مطوّلاً للحذف</div>
+      </div>
+      <div class="fav-hints-row"><div class="ic">📌</div><div class="tx"><div class="t">كيف تعمل صفحة مرجعية؟</div><div class="d">في المصحف، فوق كل صفحة، اضغط على شريط العلامة. إذا كان رمادياً يصبح أخضر، وتُحفظ الصفحة.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">أين تجدها؟</div><div class="d">في تبويب «المفضلة»، في قسم «المرجعية»، تجد كل صفحاتك. اضغط على العلامة للذهاب إليها.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">❌</div><div class="tx"><div class="t">كيف تزيلها؟</div><div class="d">اضغط على شريط العلامة مرة أخرى في المصحف، أو اضغط مطوّلاً على العلامة في المفضلة، مع تأكيد «حذف مرجعية؟».</div></div></div>
+    </div>
+    <div class="fav-hints-body" id="fav-hints-page-1" style="display:none">
+      <div class="fav-hints-illus">
+        <div class="fav-hints-illus-label">في الفهرس - بطاقة السورة</div>
+        <div class="fav-hints-arrow">▲</div>
+        <div class="fav-hints-arrow-label">اتبع السهم إلى ⭐</div>
+        <div class="fav-hints-surah-card"><div><div class="fav-hints-surah-name">سورة البقرة</div><div class="fav-hints-surah-meta">286 آية • صفحة 2</div></div><div class="fav-hints-surah-btns"><div class="fav-hints-surah-btn active">⭐</div><div class="fav-hints-surah-btn">📚</div></div></div>
+        <div class="fav-hints-arrow">▼</div>
+        <div class="fav-hints-arrow-label">في المفضلة - سور مفضلة</div>
+        <div class="fav-hints-surah-card"><div><div class="fav-hints-surah-name">سورة البقرة</div><div class="fav-hints-surah-meta">في المفضلة</div></div><div class="fav-hints-surah-btns"><div class="fav-hints-surah-btn">📄</div><div class="fav-hints-surah-btn">➕</div><div class="fav-hints-surah-btn del">❌</div></div></div>
+      </div>
+      <div class="fav-hints-row"><div class="ic">⭐</div><div class="tx"><div class="t">كيف تضيف سورة للمفضلة؟</div><div class="d">اذهب إلى تبويب «الفهرس»، ثم «السور». في بطاقة كل سورة، اضغط «⭐». إذا أصبحت ذهبية، السورة في المفضلة.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">أين تجدها؟</div><div class="d">في تبويب «المفضلة»، في قسم «سور مفضلة»، تجد كل سورك. اضغط «📄» للذهاب إليها.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">❌</div><div class="tx"><div class="t">كيف تحذفها؟</div><div class="d">اضغط «⭐» مرة أخرى في الفهرس، أو اضغط «❌» على بطاقة السورة في المفضلة.</div></div></div>
+    </div>
+    <div class="fav-hints-body" id="fav-hints-page-2" style="display:none">
+      <div class="fav-hints-illus">
+        <div class="fav-hints-illus-label">في الفهرس - بطاقة السورة</div>
+        <div class="fav-hints-arrow">▲</div>
+        <div class="fav-hints-arrow-label">اتبع السهم إلى 📚</div>
+        <div class="fav-hints-surah-card"><div><div class="fav-hints-surah-name">سورة يس</div><div class="fav-hints-surah-meta">83 آية • صفحة 440</div></div><div class="fav-hints-surah-btns"><div class="fav-hints-surah-btn">⭐</div><div class="fav-hints-surah-btn active">📚</div></div></div>
+        <div class="fav-hints-arrow">▼</div>
+        <div class="fav-hints-arrow-label">في المفضلة - أوراد - تعديل وترتيب</div>
+        <div class="fav-hints-surah-card"><div><div class="fav-hints-surah-name">وردي اليومي</div><div class="fav-hints-surah-meta">فيه سورة يس</div></div><div class="fav-hints-surah-btns"><div class="fav-hints-surah-btn">📖</div><div class="fav-hints-surah-btn">✏️</div><div class="fav-hints-surah-btn">📕</div><div class="fav-hints-surah-btn del">❌</div></div></div>
+      </div>
+      <div class="fav-hints-row"><div class="ic">📚</div><div class="tx"><div class="t">كيف تضيف سورة للورد؟</div><div class="d">في «الفهرس»، في بطاقة السورة، اضغط «📚»، ثم اختر الورد من نافذة «اختر الورد». إذا أصبحت «📚» ذهبية، السورة في الورد. أو في «المفضلة»، في بطاقة السورة، اضغط «➕» لإضافتها لورد آخر.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">✏️</div><div class="tx"><div class="t">كيف تحذف سورة من ورد؟</div><div class="d">في «المفضلة»، في قسم «أوراد»، اضغط «✏️ تعديل وترتيب» على الورد، ثم «❌» على السورة.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">❌</div><div class="tx"><div class="t">كيف تحذف الورد كاملاً؟</div><div class="d">اضغط «❌» على بطاقة الورد نفسه.</div></div></div>
+    </div>
+    <div class="fav-hints-body" id="fav-hints-page-3" style="display:none">
+      <div class="fav-hints-illus">
+        <div class="fav-hints-illus-label">بوب-أب الآية - اضغط على رقم الآية</div>
+        <div class="fav-hints-arrow">▲</div>
+        <div class="fav-hints-arrow-label">اتبع السهم إلى 💬</div>
+        <div class="fav-hints-surah-card"><div><div class="fav-hints-surah-name">💬 تدبّر الآية</div><div class="fav-hints-surah-meta">اكتب تأمّلك الخاص</div></div><div class="fav-hints-surah-btns"><div class="fav-hints-surah-btn active">💬</div></div></div>
+        <div class="fav-hints-arrow">▼</div>
+        <div class="fav-hints-arrow-label">في المفضلة - التدبّر</div>
+        <div class="fav-hints-surah-card"><div><div class="fav-hints-surah-name">تدبّري</div><div class="fav-hints-surah-meta">مع السورة والصفحة</div></div><div class="fav-hints-surah-btns"><div class="fav-hints-surah-btn">📄</div><div class="fav-hints-surah-btn">✏️</div><div class="fav-hints-surah-btn">🔗</div><div class="fav-hints-surah-btn del">❌</div></div></div>
+      </div>
+      <div class="fav-hints-row"><div class="ic">💬</div><div class="tx"><div class="t">كيف تضيف تدبّراً؟</div><div class="d">اضغط على رقم الآية، ثم «💬 تدبّر». اكتب تأمّلك وحفظه مع الآية والسورة والصفحة.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">أين تجده؟</div><div class="d">في تبويب «المفضلة»، في قسم «التدبّر»، تجد كل تدبّراتك.</div></div></div>
+      <div class="fav-hints-row"><div class="ic">✏️</div><div class="tx"><div class="t">كيف تعدّله أو تحذفه؟</div><div class="d">اضغط «📄» للذهاب للآية، و «✏️» لتعديل التدبّر، و «🔗» لمشاركته، و «❌» لحذفه.</div></div></div>
+    </div>
+    <div class="fav-hints-dots"><div class="fav-hints-dot active" id="fav-hints-dot-0"></div><div class="fav-hints-dot" id="fav-hints-dot-1"></div><div class="fav-hints-dot" id="fav-hints-dot-2"></div><div class="fav-hints-dot" id="fav-hints-dot-3"></div></div>
+    <div class="fav-hints-navbtns">
+      <button id="fav-hints-prev-btn">السابق</button>
+      <button id="fav-hints-next-btn" class="primary">التالي</button>
+    </div>
+    <div class="fav-hints-footer">
+      <label class="fav-hints-check" for="fav-hints-never-show"><input type="checkbox" id="fav-hints-never-show"><span>عدم إظهار هذا التلميح مرة أخرى</span></label>
+      <button class="fav-hints-btn" id="fav-hints-ok-btn">فهمت ✓</button>
+    </div>
+  </div>
+</div>
+
+<script id="fav-hints-v1-core">
+(function(){
+  var KEY_NEVER='mushaf-fav-hints-never-v1';
+  var KEY_SEEN='mushaf-fav-hints-seen-v1';
+  var _cur=0;
+  var _total=4;
+  function getEl(id){return document.getElementById(id);}
+  function shouldShow(){ try{ if(localStorage.getItem(KEY_NEVER)==='1') return false; if(localStorage.getItem(KEY_SEEN)==='1') return false; return true; }catch(e){ return true; } }
+  function showPage(n){
+    _cur=n;
+    for(var i=0;i<_total;i++){
+      var pg=getEl('fav-hints-page-'+i);
+      var tb=getEl('fav-hints-tab-'+i);
+      var dt=getEl('fav-hints-dot-'+i);
+      if(pg) pg.style.display=(i===n?'block':'none');
+      if(tb) tb.classList.toggle('active', i===n);
+      if(dt) dt.classList.toggle('active', i===n);
+    }
+    var title=getEl('fav-hints-title');
+    var sub=getEl('fav-hints-subtitle');
+    var next=getEl('fav-hints-next-btn');
+    var prev=getEl('fav-hints-prev-btn');
+    if(title) title.textContent=(n===0?'المرجعية':n===1?'سورة في المفضلة':n===2?'سورة في الورد':'التدبّر');
+    if(sub) sub.textContent=(n===0?'المرجعية - كيف تعمل صفحة وتزيلها':n===1?'سورة مفضلة - كيف تضيفها وتحذفها':n===2?'سورة في الورد - كيف تضيفها وتحذفها':'التدبّر - كيف تضيفه وتعدّله');
+    if(next) next.textContent=(n===_total-1?'إنهاء':'التالي');
+    if(prev) prev.style.visibility=(n===0?'hidden':'visible');
+  }
+  function openHint(){
+    var ov=getEl('fav-hints-overlay');
+    if(ov){ ov.classList.add('active'); ov.setAttribute('aria-hidden','false'); }
+    showPage(0);
+  }
+  function closeHint(save){
+    var ov=getEl('fav-hints-overlay');
+    if(ov){ ov.classList.remove('active'); ov.setAttribute('aria-hidden','true'); }
+    try{
+      if(save){
+        localStorage.setItem(KEY_SEEN,'1');
+        var cb=getEl('fav-hints-never-show');
+        if(cb && cb.checked) localStorage.setItem(KEY_NEVER,'1');
+      }
+    }catch(e){}
+  }
+  function bindOnce(){
+    var ok=getEl('fav-hints-ok-btn');
+    var next=getEl('fav-hints-next-btn');
+    var prev=getEl('fav-hints-prev-btn');
+    var backdrop=document.querySelector('#fav-hints-overlay .fav-hints-backdrop');
+    if(ok && !ok._favHintsBound){ ok._favHintsBound=true; ok.addEventListener('click', function(){ closeHint(true); }); }
+    if(next && !next._favHintsBound){ next._favHintsBound=true; next.addEventListener('click', function(){ if(_cur<_total-1){ showPage(_cur+1); }else{ closeHint(true); } }); }
+    if(prev && !prev._favHintsBound){ prev._favHintsBound=true; prev.addEventListener('click', function(){ if(_cur>0) showPage(_cur-1); }); }
+    if(backdrop && !backdrop._favHintsBound){ backdrop._favHintsBound=true; backdrop.addEventListener('click', function(){ closeHint(false); }); }
+    for(var i=0;i<_total;i++){
+      (function(idx){
+        var tb=getEl('fav-hints-tab-'+idx);
+        if(tb && !tb._favHintsBound){ tb._favHintsBound=true; tb.addEventListener('click', function(){ showPage(idx); }); }
+      })(i);
+    }
+  }
+  function bindFavTab(){
+    if(window._favHintsClickBound) return;
+    window._favHintsClickBound=true;
+    document.addEventListener('click', function(e){
+      try{
+        if(!shouldShow()) return;
+        var btn=e.target.closest('button');
+        if(!btn) return;
+        var inNav=btn.closest('nav, aside');
+        if(!inNav) return;
+        var t=(btn.textContent||'').replace(/\s+/g,' ');
+        if(t.indexOf('المفضلة')>=0){ openHint(); }
+      }catch(err){}
+    }, true);
+  }
+  function init(){
+    bindOnce();
+    bindFavTab();
+    if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', function(){ bindOnce(); bindFavTab(); }, {once:true}); }
+  }
+  window.FavHints={open:openHint,close:closeHint,shouldShow:shouldShow,resetAll:function(){ try{ localStorage.removeItem(KEY_NEVER); localStorage.removeItem(KEY_SEEN); }catch(e){} }};
+  init();
+})();
+</script>
+
+
+<style id="search-hints-v1-style">
+#search-hints-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2147483656;display:none;align-items:flex-end;justify-content:center}
+#search-hints-overlay.active{display:flex}
+.search-hints-card{background:var(--g-card);border-radius:28px 28px 0 0;max-width:420px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.search-hints-header{background:var(--g-btn-bg);padding:20px 20px 16px;text-align:center;border-bottom:1px solid var(--g-border)}
+.search-hints-header h3{font-family:'Amiri',serif;font-size:20px;color:var(--g-btn-text);margin:0}
+.search-hints-header p{font-size:11px;color:var(--g-btn-text);opacity:0.8;margin-top:4px}
+.search-hints-tabs{display:flex;gap:6px;padding:14px 20px 0}
+.search-hints-tab{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--g-border);background:color-mix(in srgb, var(--g-text) 8%, transparent);font-size:10px;font-weight:700;cursor:pointer;text-align:center;color:var(--g-text)}
+.search-hints-tab.active{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg)}
+.search-hints-body{padding:14px 20px 6px}
+.search-hints-illus{background:var(--g-bg);border:1px solid var(--g-border);border-radius:16px;padding:12px;margin-bottom:12px}
+.search-hints-illus-label{font-size:10px;opacity:0.6;text-align:center;margin-bottom:8px}
+.search-hints-arrow{color:#D4AF37;font-size:20px;text-align:center;line-height:1;margin:6px 0 2px}
+.search-hints-arrow-label{font-size:10px;font-weight:800;color:#D4AF37;text-align:center;margin-bottom:2px}
+.search-hints-modes{display:flex;gap:6px;margin-bottom:8px}
+.search-hints-mode{flex:1;padding:9px 2px;border-radius:10px;border:1.5px solid #E5E7EB;background:#fff;font-size:10px;font-weight:700;text-align:center;color:#6B7280}
+.search-hints-mode.active{background:#0F3D2E;color:#fff;border-color:#0F3D2E}
+.search-hints-input{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:11px 10px;font-size:11px;color:#374151;text-align:right;direction:rtl}
+.search-hints-input span{color:#9CA3AF}
+.search-hints-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:center}
+.search-hints-chip{padding:6px 10px;border-radius:999px;background:#FEF3C7;font-size:10px;font-weight:700;color:#0F3D2E;border:1px solid #FDE68A}
+.search-hints-chip.dark{background:#0F3D2E;color:#fff;border-color:#0F3D2E}
+.search-hints-ayah{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:10px;margin-top:8px;text-align:center;direction:rtl}
+.search-hints-ayah .t{font-family:'Amiri',serif;font-size:13px;color:#0F3D2E;line-height:1.8}
+.search-hints-ayah .m{font-size:10px;color:#6B7280;margin-top:4px}
+.search-hints-btnrow{display:flex;gap:6px;margin-top:8px}
+.search-hints-btnrow div{flex:1;padding:8px;border-radius:10px;background:#0F3D2E;color:#fff;font-size:10px;font-weight:700;text-align:center}
+.search-hints-btnrow div.light{background:#FEF3C7;color:#0F3D2E}
+.search-hints-row{display:flex;gap:10px;padding:10px;border-radius:14px;background:var(--g-border)0D;border:1px solid rgba(212,175,55,0.15);margin-bottom:8px}
+.search-hints-row .ic{width:44px;height:44px;border-radius:12px;background:var(--g-btn-bg);display:flex;align-items:center;justify-content:center;color:var(--g-btn-text);font-size:20px;flex-shrink:0}
+.search-hints-row .tx{flex:1;text-align:right}
+.search-hints-row .tx .t{font-weight:800;font-size:12px;color:var(--g-basmala,#0F3D2E)}
+.search-hints-row .tx .d{font-size:10px;color:var(--g-text);opacity:0.75;margin-top:2px;line-height:1.6}
+.search-hints-dots{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}
+.search-hints-dot{width:8px;height:8px;border-radius:50%;background:#E5E7EB}
+.search-hints-dot.active{background:#0F3D2E;width:22px;border-radius:999px}
+.search-hints-navbtns{display:flex;gap:8px;padding:0 20px 10px}
+.search-hints-navbtns button{flex:1;padding:11px;border-radius:12px;border:1px solid var(--g-border);background:var(--g-card);color:var(--g-text);font-size:12px;font-weight:700;cursor:pointer}
+.search-hints-navbtns button.primary{background:var(--g-btn-bg);color:var(--g-btn-text);border-color:var(--g-btn-bg)}
+.search-hints-footer{padding:0 20px 20px;display:flex;flex-direction:column;gap:10px}
+.search-hints-check{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--g-card);border:1px solid var(--g-border);cursor:pointer}
+.search-hints-check input{width:16px;height:16px;accent-color:var(--g-basmala,#0F3D2E)}
+.search-hints-check span{font-size:11px;color:var(--g-text)}
+.search-hints-btn{width:100%;padding:12px;border-radius:12px;border:none;background:var(--g-btn-bg);color:var(--g-btn-text);font-weight:800;font-family:'Amiri',serif;font-size:15px;cursor:pointer}
+</style>
+
+<div id="search-hints-overlay" aria-hidden="true">
+  <div class="search-hints-backdrop" style="position:absolute;inset:0"></div>
+  <div class="search-hints-card" style="position:relative">
+    <div class="search-hints-header">
+      <h3 id="search-hints-title">البحث الحرفي</h3>
+      <p id="search-hints-subtitle">ابحث بكلمة أو سورة أو صفحة</p>
+    </div>
+    <div class="search-hints-tabs">
+      <button class="search-hints-tab active" id="search-hints-tab-0">حرفي</button>
+      <button class="search-hints-tab" id="search-hints-tab-1">جذري</button>
+      <button class="search-hints-tab" id="search-hints-tab-2">موضوعي</button>
+      <button class="search-hints-tab" id="search-hints-tab-3">بحوث</button>
+    </div>
+    <div class="search-hints-body" id="search-hints-page-0">
+      <div class="search-hints-illus">
+        <div class="search-hints-illus-label">في الأعلى - أزرار أنماط البحث</div>
+        <div class="search-hints-arrow">▲</div>
+        <div class="search-hints-arrow-label">اتبع السهم إلى 📝 حرفي</div>
+        <div class="search-hints-modes"><div class="search-hints-mode active">📝 حرفي</div><div class="search-hints-mode">🌱 جذري</div><div class="search-hints-mode">💡 موضوعي</div><div class="search-hints-mode">📚 بحوث</div></div>
+        <div class="search-hints-arrow">▼</div>
+        <div class="search-hints-arrow-label">اكتب هنا - مثال: رحمة / يس / 440</div>
+        <div class="search-hints-input">ابحث عن كلمة أو سورة أو صفحة <span>• رحمة</span></div>
+        <div class="search-hints-chips"><div class="search-hints-chip dark">✓ كلمة كاملة</div><div class="search-hints-chip">◐ جزء من كلمة</div></div>
+        <div class="search-hints-chips"><div class="search-hints-chip dark">الكل</div><div class="search-hints-chip">آيات</div><div class="search-hints-chip">سور</div><div class="search-hints-chip">صفحات</div></div>
+      </div>
+      <div class="search-hints-row"><div class="ic">📝</div><div class="tx"><div class="t">كيف تبحث حرفياً؟</div><div class="d">اضغط «📝 حرفي»، ثم اكتب في خانة «ابحث عن كلمة أو سورة أو صفحة». اكتب كلمة مثل «رحمة»، أو اسم سورة مثل «يس»، أو رقم صفحة مثل «440».</div></div></div>
+      <div class="search-hints-row"><div class="ic">✓</div><div class="tx"><div class="t">كلمة كاملة أم جزء من كلمة؟</div><div class="d">اختر «✓ كلمة كاملة» إذا أردت الكلمة كما هي، أو «◐ جزء من كلمة» إذا أردت ما يشبهها.</div></div></div>
+      <div class="search-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">كيف تصل للنتيجة؟</div><div class="d">اختر فلتر «الكل / آيات / سور / صفحات»، ثم اضغط على أي نتيجة للذهاب إليها.</div></div></div>
+    </div>
+    <div class="search-hints-body" id="search-hints-page-1" style="display:none">
+      <div class="search-hints-illus">
+        <div class="search-hints-illus-label">في الأعلى - أزرار أنماط البحث</div>
+        <div class="search-hints-arrow">▲</div>
+        <div class="search-hints-arrow-label">اتبع السهم إلى 🌱 جذري</div>
+        <div class="search-hints-modes"><div class="search-hints-mode">📝 حرفي</div><div class="search-hints-mode active">🌱 جذري</div><div class="search-hints-mode">💡 موضوعي</div><div class="search-hints-mode">📚 بحوث</div></div>
+        <div class="search-hints-arrow">▼</div>
+        <div class="search-hints-arrow-label">اكتب الجذر - مثال: كتب</div>
+        <div class="search-hints-input">ابحث بالجذر <span>• كتب</span></div>
+        <div class="search-hints-ayah"><div class="t">كَتَبَ • كِتَاب • كَاتِب</div><div class="m">كل ما اشتُق من الجذر كتب</div></div>
+        <div class="search-hints-chips"><div class="search-hints-chip dark">تحميل 100 إضافية</div></div>
+      </div>
+      <div class="search-hints-row"><div class="ic">🌱</div><div class="tx"><div class="t">كيف تبحث بالجذر؟</div><div class="d">اضغط «🌱 جذري»، ثم اكتب الجذر في خانة «ابحث بالجذر»، مثل «كتب» أو «علم» أو «رحم» أو «صبر».</div></div></div>
+      <div class="search-hints-row"><div class="ic">📖</div><div class="tx"><div class="t">ماذا يظهر؟</div><div class="d">سيظهر كل ما اشتُق من هذا الجذر في كل السور، مع الآيات.</div></div></div>
+      <div class="search-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">كيف تصل للنتيجة؟</div><div class="d">اضغط على أي نتيجة للذهاب إليها. إذا كان هناك كثير، اضغط «تحميل 100 إضافية».</div></div></div>
+    </div>
+    <div class="search-hints-body" id="search-hints-page-2" style="display:none">
+      <div class="search-hints-illus">
+        <div class="search-hints-illus-label">في الأعلى - أزرار أنماط البحث</div>
+        <div class="search-hints-arrow">▲</div>
+        <div class="search-hints-arrow-label">اتبع السهم إلى 💡 موضوعي</div>
+        <div class="search-hints-modes"><div class="search-hints-mode">📝 حرفي</div><div class="search-hints-mode">🌱 جذري</div><div class="search-hints-mode active">💡 موضوعي</div><div class="search-hints-mode">📚 بحوث</div></div>
+        <div class="search-hints-arrow">▼</div>
+        <div class="search-hints-arrow-label">اكتب شعورك - مثال: قلق</div>
+        <div class="search-hints-input">ابحث عن موضوع <span>• قلق</span></div>
+        <div class="search-hints-ayah"><div class="t">موضوع: القلق</div><div class="m">آيات ذات صلة • اضغط للعرض</div></div>
+        <div class="search-hints-chips"><div class="search-hints-chip dark">انتقال ←</div></div>
+      </div>
+      <div class="search-hints-row"><div class="ic">💡</div><div class="tx"><div class="t">كيف تبحث بحالتك؟</div><div class="d">اضغط «💡 موضوعي»، ثم اكتب في خانة «ابحث عن موضوع» شعورك أو حالتك، مثل «قلق» أو «رزق» أو «حزن» أو «ظلم» أو «صبر» أو «خوف».</div></div></div>
+      <div class="search-hints-row"><div class="ic">📖</div><div class="tx"><div class="t">ماذا يظهر؟</div><div class="d">سيظهر الموضوع مع الآيات ذات الصلة. اضغط على الموضوع لعرض آياته.</div></div></div>
+      <div class="search-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">كيف تصل للآية؟</div><div class="d">اضغط «انتقال» على أي نتيجة للذهاب للآية.</div></div></div>
+    </div>
+    <div class="search-hints-body" id="search-hints-page-3" style="display:none">
+      <div class="search-hints-illus">
+        <div class="search-hints-illus-label">في الأعلى - أزرار أنماط البحث</div>
+        <div class="search-hints-arrow">▲</div>
+        <div class="search-hints-arrow-label">اتبع السهم إلى 📚 بحوث قرآنية</div>
+        <div class="search-hints-modes"><div class="search-hints-mode">📝 حرفي</div><div class="search-hints-mode">🌱 جذري</div><div class="search-hints-mode">💡 موضوعي</div><div class="search-hints-mode active">📚 بحوث</div></div>
+        <div class="search-hints-arrow">▼</div>
+        <div class="search-hints-arrow-label">اكتب اسم البحث - مثال: الشفاعة</div>
+        <div class="search-hints-input">ابحث باسم البحث. <span>• الشفاعة</span></div>
+        <div class="search-hints-ayah"><div class="t">بحث: الشفاعة</div><div class="m">مع الآيات المرتبطة به</div></div>
+        <div class="search-hints-btnrow"><div>📖 عرض البحث في التفسير</div><div class="light">➡️ الذهاب للآية</div></div>
+      </div>
+      <div class="search-hints-row"><div class="ic">📚</div><div class="tx"><div class="t">كيف تبحث باسم البحث؟</div><div class="d">اضغط «📚 بحوث قرآنية»، ثم اكتب في خانة «ابحث باسم البحث.» اسم البحث، مثل «الشفاعة» أو «المرأة» أو «الخضر».</div></div></div>
+      <div class="search-hints-row"><div class="ic">📖</div><div class="tx"><div class="t">ماذا يظهر؟</div><div class="d">سيظهر البحث مع الآيات المرتبطة به.</div></div></div>
+      <div class="search-hints-row"><div class="ic">↩</div><div class="tx"><div class="t">كيف تقرأ وتذهب؟</div><div class="d">اضغط «📖 عرض البحث في التفسير» لقراءة البحث كاملاً في التفسير، و «➡️ الذهاب للآية» للذهاب للآية.</div></div></div>
+    </div>
+    <div class="search-hints-dots"><div class="search-hints-dot active" id="search-hints-dot-0"></div><div class="search-hints-dot" id="search-hints-dot-1"></div><div class="search-hints-dot" id="search-hints-dot-2"></div><div class="search-hints-dot" id="search-hints-dot-3"></div></div>
+    <div class="search-hints-navbtns">
+      <button id="search-hints-prev-btn">السابق</button>
+      <button id="search-hints-next-btn" class="primary">التالي</button>
+    </div>
+    <div class="search-hints-footer">
+      <label class="search-hints-check" for="search-hints-never-show"><input type="checkbox" id="search-hints-never-show"><span>عدم إظهار هذا التلميح مرة أخرى</span></label>
+      <button class="search-hints-btn" id="search-hints-ok-btn">فهمت ✓</button>
+    </div>
+  </div>
+</div>
+
+<script id="search-hints-v1-core">
+(function(){
+  var KEY_NEVER='mushaf-search-hints-never-v1';
+  var KEY_SEEN='mushaf-search-hints-seen-v1';
+  var _cur=0;
+  var _total=4;
+  function getEl(id){return document.getElementById(id);}
+  function shouldShow(){ try{ if(localStorage.getItem(KEY_NEVER)==='1') return false; if(localStorage.getItem(KEY_SEEN)==='1') return false; return true; }catch(e){ return true; } }
+  function showPage(n){
+    _cur=n;
+    for(var i=0;i<_total;i++){
+      var pg=getEl('search-hints-page-'+i);
+      var tb=getEl('search-hints-tab-'+i);
+      var dt=getEl('search-hints-dot-'+i);
+      if(pg) pg.style.display=(i===n?'block':'none');
+      if(tb) tb.classList.toggle('active', i===n);
+      if(dt) dt.classList.toggle('active', i===n);
+    }
+    var title=getEl('search-hints-title');
+    var sub=getEl('search-hints-subtitle');
+    var next=getEl('search-hints-next-btn');
+    var prev=getEl('search-hints-prev-btn');
+    if(title) title.textContent=(n===0?'البحث الحرفي':n===1?'البحث الجذري':n===2?'البحث الموضوعي':'البحوث القرآنية');
+    if(sub) sub.textContent=(n===0?'ابحث بكلمة أو سورة أو صفحة':n===1?'ابحث بالجذر':n===2?'ابحث بحالتك وشعورك':'ابحث باسم البحث');
+    if(next) next.textContent=(n===_total-1?'إنهاء':'التالي');
+    if(prev) prev.style.visibility=(n===0?'hidden':'visible');
+  }
+  function openHint(){
+    var ov=getEl('search-hints-overlay');
+    if(ov){ ov.classList.add('active'); ov.setAttribute('aria-hidden','false'); }
+    showPage(0);
+  }
+  function closeHint(save){
+    var ov=getEl('search-hints-overlay');
+    if(ov){ ov.classList.remove('active'); ov.setAttribute('aria-hidden','true'); }
+    try{
+      if(save){
+        localStorage.setItem(KEY_SEEN,'1');
+        var cb=getEl('search-hints-never-show');
+        if(cb && cb.checked) localStorage.setItem(KEY_NEVER,'1');
+      }
+    }catch(e){}
+  }
+  function bindOnce(){
+    var ok=getEl('search-hints-ok-btn');
+    var next=getEl('search-hints-next-btn');
+    var prev=getEl('search-hints-prev-btn');
+    var backdrop=document.querySelector('#search-hints-overlay .search-hints-backdrop');
+    if(ok && !ok._searchHintsBound){ ok._searchHintsBound=true; ok.addEventListener('click', function(){ closeHint(true); }); }
+    if(next && !next._searchHintsBound){ next._searchHintsBound=true; next.addEventListener('click', function(){ if(_cur<_total-1){ showPage(_cur+1); }else{ closeHint(true); } }); }
+    if(prev && !prev._searchHintsBound){ prev._searchHintsBound=true; prev.addEventListener('click', function(){ if(_cur>0) showPage(_cur-1); }); }
+    if(backdrop && !backdrop._searchHintsBound){ backdrop._searchHintsBound=true; backdrop.addEventListener('click', function(){ closeHint(false); }); }
+    for(var i=0;i<_total;i++){
+      (function(idx){
+        var tb=getEl('search-hints-tab-'+idx);
+        if(tb && !tb._searchHintsBound){ tb._searchHintsBound=true; tb.addEventListener('click', function(){ showPage(idx); }); }
+      })(i);
+    }
+  }
+  function bindSearchTab(){
+    if(window._searchHintsClickBound) return;
+    window._searchHintsClickBound=true;
+    document.addEventListener('click', function(e){
+      try{
+        if(!shouldShow()) return;
+        var btn=e.target.closest('button');
+        if(!btn) return;
+        var inNav=btn.closest('nav, aside');
+        if(!inNav) return;
+        var t=(btn.textContent||'').replace(/\s+/g,' ');
+        if(t.indexOf('البحث')>=0 && t.indexOf('المفضلة')<0 && t.indexOf('المصحف')<0){ openHint(); }
+      }catch(err){}
+    }, true);
+  }
+  function init(){
+    bindOnce();
+    bindSearchTab();
+    if(document.readyState==='loading'){ document.addEventListener('DOMContentLoaded', function(){ bindOnce(); bindSearchTab(); }, {once:true}); }
+  }
+  window.SearchHints={open:openHint,close:closeHint,shouldShow:shouldShow,resetAll:function(){ try{ localStorage.removeItem(KEY_NEVER); localStorage.removeItem(KEY_SEEN); }catch(e){} }};
+  init();
+})();
+</script>
 
 
 <style id="clean-v8-anti-zoom">
