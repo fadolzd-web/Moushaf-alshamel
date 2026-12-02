@@ -18035,6 +18035,205 @@ window.goToPageHighlight=goToPageHighlight;
 })();
 </script>
 
+<style id="app-update-v1-style">
+#app-update-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.55);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);z-index:2147483657;display:none;align-items:flex-end;justify-content:center}
+#app-update-overlay.active{display:flex}
+.app-update-card{background:var(--g-card);border-radius:28px 28px 0 0;max-width:560px;width:calc(100% - 16px);max-height:94vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,0.4)}
+.app-update-header{background:var(--g-btn-bg);padding:26px 26px 20px;text-align:center;border-bottom:1px solid var(--g-border)}
+.app-update-header h3{font-family:'Amiri',serif;font-size:24px;color:var(--g-btn-text);margin:0}
+.app-update-header p{font-size:13px;color:var(--g-btn-text);opacity:0.8;margin-top:6px}
+.app-update-body{padding:18px 24px 8px}
+.app-update-row{display:flex;gap:12px;padding:14px;border-radius:14px;background:var(--g-border)0D;border:1px solid rgba(212,175,55,0.15);margin-bottom:10px}
+.app-update-row .ic{width:52px;height:52px;border-radius:14px;background:var(--g-btn-bg);display:flex;align-items:center;justify-content:center;color:var(--g-btn-text);font-size:24px;flex-shrink:0}
+.app-update-row .tx{flex:1;text-align:right}
+.app-update-row .tx .t{font-weight:800;font-size:14px;color:var(--g-basmala,#0F3D2E)}
+.app-update-row .tx .d{font-size:12px;color:var(--g-text);opacity:0.75;margin-top:2px;line-height:1.7}
+.app-update-status{font-size:13px;color:var(--g-text);text-align:center;padding:6px 0 12px;display:none}
+.app-update-status.show{display:block}
+.app-update-footer{padding:0 24px 24px;display:flex;flex-direction:column;gap:10px}
+.app-update-btn{width:100%;padding:14px;border-radius:12px;border:none;background:var(--g-btn-bg);color:var(--g-btn-text);font-weight:800;font-family:'Amiri',serif;font-size:17px;cursor:pointer}
+.app-update-btn.secondary{background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);font-size:14px;font-weight:700}
+.app-update-btn:disabled{opacity:0.55;cursor:wait}
+.app-update-note{font-size:12px;color:var(--g-text);opacity:0.6;text-align:center;line-height:1.7}
+</style>
+
+<div id="app-update-overlay" aria-hidden="true">
+  <div class="app-update-backdrop" style="position:absolute;inset:0"></div>
+  <div class="app-update-card" style="position:relative">
+    <div class="app-update-header">
+      <h3>تحديث جديد متوفر</h3>
+      <p>نسخة أجدد من مصحفي جاهزة في متجر Play</p>
+    </div>
+    <div class="app-update-body">
+      <div class="app-update-row"><div class="ic">⬇</div><div class="tx"><div class="t">تنزيل بالخلفية</div><div class="d">اضغط «تحديث الآن»، والتحديث بينزل بالخلفية وأنت تكمل القراءة.</div></div></div>
+      <div class="app-update-row"><div class="ic">🔄</div><div class="tx"><div class="t">إعادة تشغيل للتثبيت</div><div class="d">لما يخلص التنزيل، بيطلع زر «إعادة التشغيل والتثبيت». اضغطه، والتطبيق بيعيد الفتح على النسخة الجديدة.</div></div></div>
+      <div class="app-update-row"><div class="ic">⚠</div><div class="tx"><div class="t">لا تحذف التطبيق</div><div class="d">التحديث فقط. لا تحذف التطبيق، حتى لا تخسر المفضلة والملاحظات.</div></div></div>
+      <div class="app-update-status" id="app-update-status">جارٍ تنزيل التحديث…</div>
+    </div>
+    <div class="app-update-footer">
+      <button class="app-update-btn" id="app-update-now-btn">تحديث الآن</button>
+      <button class="app-update-btn" id="app-update-restart-btn" style="display:none">إعادة التشغيل والتثبيت</button>
+      <button class="app-update-btn secondary" id="app-update-later-btn">لاحقا</button>
+      <div class="app-update-note">يشتغل فقط إذا كان التطبيق مثبّتا من متجر Play، من رابط الاختبار المغلق أو من الإنتاج. لا يشتغل مع APK مثبّت يدويا.</div>
+    </div>
+  </div>
+</div>
+
+<script id="app-update-v1-core">
+(function(){
+  var _checked=false;
+  var _checking=false;
+  var _downloading=false;
+  var _downloaded=false;
+  var _info=null;
+  function getEl(id){ return document.getElementById(id); }
+  function getPlugin(){
+    try{
+      if(typeof window.capPlugin==='function'){ var p=window.capPlugin('AppUpdate'); if(p) return p; }
+      if(window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.AppUpdate) return window.Capacitor.Plugins.AppUpdate;
+    }catch(e){}
+    return null;
+  }
+  function isAndroid(){
+    try{ if(window.Capacitor && window.Capacitor.getPlatform) return window.Capacitor.getPlatform()==='android'; }catch(e){}
+    return false;
+  }
+  function isUpdateAvailable(info){
+    if(!info) return false;
+    var v=info.updateAvailability;
+    return v===2 || v==='UPDATE_AVAILABLE' || v==='update_available' || v===true;
+  }
+  function isDownloadedStatus(v){
+    return v===11 || v==='DOWNLOADED' || v==='downloaded' || v==='DOWNLOADED_AND_READY';
+  }
+  function showOverlay(){
+    var ov=getEl('app-update-overlay');
+    if(ov){ ov.classList.add('active'); ov.setAttribute('aria-hidden','false'); }
+  }
+  function hideOverlay(){
+    var ov=getEl('app-update-overlay');
+    if(ov){ ov.classList.remove('active'); ov.setAttribute('aria-hidden','true'); }
+  }
+  function setStatus(text, show){
+    var st=getEl('app-update-status');
+    if(!st) return;
+    if(text) st.textContent=text;
+    st.classList.toggle('show', !!show);
+  }
+  function showRestartUI(){
+    _downloaded=true;
+    _downloading=false;
+    var restartBtn=getEl('app-update-restart-btn');
+    var nowBtn=getEl('app-update-now-btn');
+    var laterBtn=getEl('app-update-later-btn');
+    if(restartBtn) restartBtn.style.display='block';
+    if(nowBtn) nowBtn.style.display='none';
+    if(laterBtn) laterBtn.textContent='متابعة القراءة';
+    setStatus('تم تنزيل التحديث. أعد التشغيل للتثبيت.', true);
+    showOverlay();
+  }
+  function showDownloadingUI(){
+    _downloading=true;
+    var nowBtn=getEl('app-update-now-btn');
+    var laterBtn=getEl('app-update-later-btn');
+    if(nowBtn){ nowBtn.disabled=true; nowBtn.textContent='جارٍ تنزيل التحديث…'; }
+    if(laterBtn){ laterBtn.textContent='متابعة القراءة'; }
+    setStatus('جارٍ تنزيل التحديث… أكمل القراءة، وسنخبرك لما يجهز.', true);
+  }
+  function checkOnce(){
+    if(_checked || _checking) return Promise.resolve(false);
+    _checked=true;
+    _checking=true;
+    return Promise.resolve().then(function(){
+      if(!isAndroid()) return false;
+      var p=getPlugin();
+      if(!p || !p.getAppUpdateInfo) return false;
+      return p.getAppUpdateInfo().then(function(info){
+        _info=info || null;
+        if(!isUpdateAvailable(_info)) return false;
+        var st=_info ? (_info.installStatus!==undefined ? _info.installStatus : _info.status) : null;
+        if(isDownloadedStatus(st)){ showRestartUI(); return true; }
+        showOverlay();
+        return true;
+      }).catch(function(){ return false; });
+    }).catch(function(){ return false; }).then(function(r){
+      _checking=false;
+      return r;
+    });
+  }
+  function startUpdate(){
+    var p=getPlugin();
+    if(!p || _downloading || _downloaded) return;
+    if(_info && _info.flexibleUpdateAllowed===false && _info.immediateUpdateAllowed){
+      try{
+        var pr=p.performImmediateUpdate ? p.performImmediateUpdate() : null;
+        if(pr && pr.catch) pr.catch(function(){});
+      }catch(e){}
+      return;
+    }
+    if(!p.startFlexibleUpdate) return;
+    showDownloadingUI();
+    try{
+      var pr2=p.startFlexibleUpdate();
+      if(pr2 && pr2.catch) pr2.catch(function(){
+        _downloading=false;
+        var nowBtn=getEl('app-update-now-btn');
+        if(nowBtn){ nowBtn.disabled=false; nowBtn.textContent='تحديث الآن'; }
+        setStatus('تعذر بدء التنزيل. حاول ثانية، أو حدّث من متجر Play.', true);
+      });
+    }catch(e){
+      _downloading=false;
+      var nowBtn2=getEl('app-update-now-btn');
+      if(nowBtn2){ nowBtn2.disabled=false; nowBtn2.textContent='تحديث الآن'; }
+    }
+  }
+  function completeUpdate(){
+    var p=getPlugin();
+    if(!p || !p.completeFlexibleUpdate) return;
+    try{
+      var pr=p.completeFlexibleUpdate();
+      if(pr && pr.catch) pr.catch(function(){});
+    }catch(e){}
+  }
+  function bindOnce(){
+    var nowBtn=getEl('app-update-now-btn');
+    var laterBtn=getEl('app-update-later-btn');
+    var restartBtn=getEl('app-update-restart-btn');
+    var backdrop=document.querySelector('#app-update-overlay .app-update-backdrop');
+    if(nowBtn && !nowBtn._appUpdateBound){ nowBtn._appUpdateBound=true; nowBtn.addEventListener('click', function(){ startUpdate(); }); }
+    if(laterBtn && !laterBtn._appUpdateBound){ laterBtn._appUpdateBound=true; laterBtn.addEventListener('click', function(){ hideOverlay(); }); }
+    if(restartBtn && !restartBtn._appUpdateBound){ restartBtn._appUpdateBound=true; restartBtn.addEventListener('click', function(){ completeUpdate(); }); }
+    if(backdrop && !backdrop._appUpdateBound){ backdrop._appUpdateBound=true; backdrop.addEventListener('click', function(){ hideOverlay(); }); }
+  }
+  function bindListener(){
+    try{
+      var p=getPlugin();
+      if(!p || !p.addListener) return;
+      if(window._appUpdateListenerBound) return;
+      window._appUpdateListenerBound=true;
+      p.addListener('onFlexibleUpdateStateChange', function(state){
+        try{
+          var v=state ? (state.installStatus!==undefined ? state.installStatus : state.status) : null;
+          if(isDownloadedStatus(v)){ showRestartUI(); }
+        }catch(e){}
+      });
+    }catch(e){}
+  }
+  function init(){
+    bindOnce();
+    bindListener();
+    if(document.readyState==='loading'){
+      document.addEventListener('DOMContentLoaded', function(){ bindOnce(); bindListener(); checkOnce(); }, {once:true});
+      window.addEventListener('load', function(){ bindOnce(); bindListener(); checkOnce(); }, {once:true});
+    }else{
+      checkOnce();
+    }
+  }
+  window.AppUpdatePrompt={check:checkOnce,open:showOverlay,close:hideOverlay,start:startUpdate,complete:completeUpdate};
+  init();
+})();
+</script>
+
 <style id="clean-v8-anti-zoom">
 html,body{touch-action:pan-y pan-x;overscroll-behavior:none;-webkit-text-size-adjust:100%;}
 *{ -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
