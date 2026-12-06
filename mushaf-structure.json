@@ -185,12 +185,12 @@
         "hizb": 1,
         "juz": 1,
         "start_page": 1,
-        "end_page": 11
+        "end_page": 10
       },
       {
         "hizb": 2,
         "juz": 1,
-        "start_page": 12,
+        "start_page": 11,
         "end_page": 21
       },
       {
@@ -209,12 +209,12 @@
         "hizb": 5,
         "juz": 3,
         "start_page": 42,
-        "end_page": 51
+        "end_page": 50
       },
       {
         "hizb": 6,
         "juz": 3,
-        "start_page": 52,
+        "start_page": 51,
         "end_page": 61
       },
       {
@@ -269,24 +269,24 @@
         "hizb": 15,
         "juz": 8,
         "start_page": 142,
-        "end_page": 151
+        "end_page": 150
       },
       {
         "hizb": 16,
         "juz": 8,
-        "start_page": 152,
+        "start_page": 151,
         "end_page": 161
       },
       {
         "hizb": 17,
         "juz": 9,
         "start_page": 162,
-        "end_page": 171
+        "end_page": 172
       },
       {
         "hizb": 18,
         "juz": 9,
-        "start_page": 172,
+        "start_page": 173,
         "end_page": 181
       },
       {
@@ -317,12 +317,12 @@
         "hizb": 23,
         "juz": 12,
         "start_page": 222,
-        "end_page": 231
+        "end_page": 230
       },
       {
         "hizb": 24,
         "juz": 12,
-        "start_page": 232,
+        "start_page": 231,
         "end_page": 241
       },
       {
@@ -365,7 +365,7 @@
         "hizb": 31,
         "juz": 16,
         "start_page": 302,
-        "end_page": 312
+        "end_page": 311
       },
       {
         "hizb": 32,
@@ -401,12 +401,12 @@
         "hizb": 37,
         "juz": 19,
         "start_page": 362,
-        "end_page": 371
+        "end_page": 370
       },
       {
         "hizb": 38,
         "juz": 19,
-        "start_page": 372,
+        "start_page": 371,
         "end_page": 381
       },
       {
@@ -425,36 +425,36 @@
         "hizb": 41,
         "juz": 21,
         "start_page": 402,
-        "end_page": 411
+        "end_page": 412
       },
       {
         "hizb": 42,
         "juz": 21,
-        "start_page": 412,
+        "start_page": 413,
         "end_page": 421
       },
       {
         "hizb": 43,
         "juz": 22,
         "start_page": 422,
-        "end_page": 431
+        "end_page": 430
       },
       {
         "hizb": 44,
         "juz": 22,
-        "start_page": 432,
+        "start_page": 431,
         "end_page": 441
       },
       {
         "hizb": 45,
         "juz": 23,
         "start_page": 442,
-        "end_page": 451
+        "end_page": 450
       },
       {
         "hizb": 46,
         "juz": 23,
-        "start_page": 452,
+        "start_page": 451,
         "end_page": 461
       },
       {
@@ -473,24 +473,24 @@
         "hizb": 49,
         "juz": 25,
         "start_page": 482,
-        "end_page": 491
+        "end_page": 490
       },
       {
         "hizb": 50,
         "juz": 25,
-        "start_page": 492,
+        "start_page": 491,
         "end_page": 501
       },
       {
         "hizb": 51,
         "juz": 26,
         "start_page": 502,
-        "end_page": 511
+        "end_page": 512
       },
       {
         "hizb": 52,
         "juz": 26,
-        "start_page": 512,
+        "start_page": 513,
         "end_page": 521
       },
       {
@@ -509,12 +509,12 @@
         "hizb": 55,
         "juz": 28,
         "start_page": 542,
-        "end_page": 551
+        "end_page": 552
       },
       {
         "hizb": 56,
         "juz": 28,
-        "start_page": 552,
+        "start_page": 553,
         "end_page": 561
       },
       {
@@ -533,7 +533,7 @@
         "hizb": 59,
         "juz": 30,
         "start_page": 582,
-        "end_page": 591
+        "end_page": 590
       },
       {
         "hizb": 60,
